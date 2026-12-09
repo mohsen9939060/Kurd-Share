@@ -1,0 +1,146 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Test and build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # Installs Gradle 8.9 and caches ~/.gradle between runs.
+      - name: Set up Gradle (with cache)
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      # Uses the SDK preinstalled on the runner (no setup-android action needed).
+      - name: Prepare Android SDK
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Read app version
+        run: |
+          VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "App version: $VERSION"
+
+      # Optional: if the KEYSTORE_BASE64 secret exists, sign with it.
+      # Otherwise the APKs are signed with the debug key (still installable).
+      - name: Decode keystore (optional)
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "Release keystore found: signing with it."
+          else
+            echo "::warning::KEYSTORE_BASE64 secret is empty. APKs are signed with the DEBUG key."
+          fi
+
+      # --continue: even if a unit test fails, the APK is still built and the report is uploaded.
+      - name: Unit tests and release build
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle :app:testDebugUnitTest :app:assembleRelease --continue --stacktrace
+
+      - name: Test summary
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob
+          import xml.etree.ElementTree as ET
+          t = f = e = s = 0
+          for p in glob.glob("app/build/test-results/**/*.xml", recursive=True):
+              r = ET.parse(p).getroot()
+              t += int(r.get("tests", 0))
+              f += int(r.get("failures", 0))
+              e += int(r.get("errors", 0))
+              s += int(r.get("skipped", 0))
+          print("## Unit test report")
+          print(f"- total: {t}")
+          print(f"- failed: {f}")
+          print(f"- errors: {e}")
+          print(f"- skipped: {s}")
+          PY
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report
+          path: |
+            app/build/reports/tests/
+            app/build/test-results/
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Upload APK (universal)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kurd-Share-${{ env.VERSION }}-universal
+          path: app/build/outputs/apk/release/*-universal-release.apk
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Upload APK (arm64-v8a)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kurd-Share-${{ env.VERSION }}-arm64-v8a
+          path: app/build/outputs/apk/release/*-arm64-v8a-release.apk
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Upload APK (armeabi-v7a)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kurd-Share-${{ env.VERSION }}-armeabi-v7a
+          path: app/build/outputs/apk/release/*-armeabi-v7a-release.apk
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Upload APK (x86_64)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kurd-Share-${{ env.VERSION }}-x86_64
+          path: app/build/outputs/apk/release/*-x86_64-release.apk
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Upload APK (x86)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kurd-Share-${{ env.VERSION }}-x86
+          path: app/build/outputs/apk/release/*-x86-release.apk
+          retention-days: 7
+          if-no-files-found: warn

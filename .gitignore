@@ -1,0 +1,28 @@
+# Build output
+.gradle/
+build/
+.kotlin/
+local.properties
+*.apk
+*.aab
+*.zip
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# SECRETS: never commit these (use GitHub Secrets instead)
+*.jks
+*.keystore
+*.p12
+*.pem
+keystore*.b64
+*.b64
+.env
+.env.*
+secrets/
+
+# OS
+.DS_Store
+Thumbs.db
