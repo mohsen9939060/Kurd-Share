@@ -1,21 +1,42 @@
 package app.kurdshare
 
+import android.graphics.Color
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import app.kurdshare.ui.home.HomeScreen
-import app.kurdshare.ui.theme.KurdShareTheme
+import androidx.activity.viewModels
+import androidx.appcompat.app.AppCompatActivity
+import app.kurdshare.ui.KurdShareApp
+import app.kurdshare.ui.settings.SettingsViewModel
 
-/** Single-activity host. All screens are Jetpack Compose. */
-class MainActivity : ComponentActivity() {
+/**
+ * Single-activity host. It extends AppCompatActivity because per-app language
+ * switching (AppCompatDelegate.setApplicationLocales) needs it on Android < 13.
+ */
+class MainActivity : AppCompatActivity() {
+    private val settingsViewModel: SettingsViewModel by viewModels {
+        SettingsViewModel.Factory(applicationContext)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            KurdShareTheme {
-                HomeScreen()
-            }
+            KurdShareApp(
+                viewModel = settingsViewModel,
+                onSystemBars = ::applySystemBars,
+            )
         }
+    }
+
+    /** Dark icons on light themes, light icons on dark themes; bars stay transparent. */
+    private fun applySystemBars(dark: Boolean) {
+        val style = if (dark) {
+            SystemBarStyle.dark(Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        }
+        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
     }
 }

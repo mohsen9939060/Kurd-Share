@@ -2,6 +2,21 @@
 
 Format: [SemVer](https://semver.org). Newest first.
 
+## 0.2.0 - 2026-12-09
+### Added
+- Design system: 5 themes (Sun, Sky, Mint = light; Calm night = dark; Flag = custom), all colors in HSL in
+  `ColorTokens.kt`, mapped to Material 3 (`AppPalette`, `ThemeId`). Default theme follows system dark mode.
+- In-app language switch (fa, ckb, en, phone language) via AppCompat per-app locales; automatic RTL/LTR.
+- Bundled Vazirmatn font (Regular, Bold; SIL OFL in `docs/licenses/`), covers Persian and Sorani letters.
+- Theme persistence with DataStore (`SettingsRepository`, `SettingsViewModel`).
+- Temporary "Appearance" card + preview on the home screen (48dp targets, radio semantics).
+- `locales_config.xml` for Android 13+ system per-app language settings.
+- Tests: WCAG contrast for all themes, theme ids, language mapping, locales_config sync.
+### Changed
+- `MainActivity` extends `AppCompatActivity`; window theme is AppCompat-based.
+- Manual updated (what's new, settings, tests, troubleshooting, structure, roadmap).
+- Dependencies: appcompat 1.7.0, datastore-preferences 1.1.1.
+
 ## 0.1.1 - 2026-12-09
 ### Added
 - `docs/Manual.html`: full offline guide (no CDN, bundled font), 5 HSL themes (3 light, 1 calm dark, 1 custom),

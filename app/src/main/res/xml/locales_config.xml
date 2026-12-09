@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Languages shown in Android 13+ system per-app language settings. Keep in sync with AppLanguage.kt. -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="en" />
+    <locale android:name="fa" />
+    <locale android:name="ckb" />
+</locale-config>

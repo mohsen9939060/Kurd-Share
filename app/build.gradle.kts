@@ -18,9 +18,9 @@ android {
         applicationId = "app.kurdshare"
         minSdk = 24
         targetSdk = 35
-        // versionCode = major * 10000 + minor * 100 + patch  (0.1.1 -> 101)
-        versionCode = 101
-        versionName = "0.1.1"
+        // versionCode = major * 10000 + minor * 100 + patch  (0.2.0 -> 200)
+        versionCode = 200
+        versionName = "0.2.0"
     }
 
     signingConfigs {
@@ -88,7 +88,9 @@ dependencies {
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.appcompat)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.datastore.preferences)
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)
     implementation(libs.compose.material3)

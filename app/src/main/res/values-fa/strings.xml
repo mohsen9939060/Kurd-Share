@@ -1,5 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Kurd-Share</string>
-    <string name="home_placeholder">اسکلت پروژه آماده است. امکانات بیشتر به‌زودی اضافه می‌شود.</string>
+    <string name="home_placeholder">یک تم و یک زبان انتخاب کن. امکانات اصلی در مرحله‌های بعد اضافه می‌شود.</string>
+    <string name="appearance_title">ظاهر برنامه</string>
+    <string name="theme_title">تم</string>
+    <string name="language_title">زبان</string>
+    <string name="theme_sun">خورشید</string>
+    <string name="theme_sky">آسمان</string>
+    <string name="theme_mint">نعنا</string>
+    <string name="theme_dusk">شب آرام</string>
+    <string name="theme_flag">پرچم</string>
+    <string name="lang_system">زبان گوشی</string>
+    <string name="preview_title">پیش‌نمایش</string>
+    <string name="btn_primary_sample">دکمه‌ی اصلی</string>
+    <string name="btn_secondary_sample">دکمه‌ی دوم</string>
+    <string name="status_ok">موفق</string>
+    <string name="status_warn">هشدار</string>
+    <string name="status_error">خطا</string>
+    <string name="status_info">اطلاعات</string>
 </resources>

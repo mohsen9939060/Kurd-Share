@@ -1,5 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Kurd-Share</string>
-    <string name="home_placeholder">بنەمای پڕۆژەکە ئامادەیە. تایبەتمەندیی زیاتر بەم زووانە زیاد دەکرێت.</string>
+    <string name="home_placeholder">ڕووکار و زمانێک هەڵبژێرە. تایبەتمەندییە سەرەکییەکان لە هەنگاوەکانی داهاتوو زیاد دەکرێن.</string>
+    <string name="appearance_title">ڕواڵەتی بەرنامە</string>
+    <string name="theme_title">ڕووکار</string>
+    <string name="language_title">زمان</string>
+    <string name="theme_sun">خۆر</string>
+    <string name="theme_sky">ئاسمان</string>
+    <string name="theme_mint">پونگ</string>
+    <string name="theme_dusk">شەوی ئارام</string>
+    <string name="theme_flag">ئاڵا</string>
+    <string name="lang_system">زمانی مۆبایل</string>
+    <string name="preview_title">پێشبینین</string>
+    <string name="btn_primary_sample">دوگمەی سەرەکی</string>
+    <string name="btn_secondary_sample">دوگمەی دووەم</string>
+    <string name="status_ok">سەرکەوتوو</string>
+    <string name="status_warn">ئاگاداری</string>
+    <string name="status_error">هەڵە</string>
+    <string name="status_info">زانیاری</string>
 </resources>

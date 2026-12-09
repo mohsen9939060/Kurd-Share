@@ -6,32 +6,39 @@ S.append(section("structure", "ساختار پروژه", "نگهداری", "file
  code("tree", """
 Kurd-Share/
 ├─ .github/workflows/build.yml     ساخت خودکار: تست + APK برای هر معماری
-├─ scripts/
-│  └─ make-keystore.sh            ساخت کلید امضا (بیرون از ریپو)
-├─ gradle/libs.versions.toml      نسخه‌ی همه‌ی وابستگی‌ها (یک جا)
-├─ settings.gradle.kts            تنظیم ماژول‌ها و مخزن‌ها
-├─ build.gradle.kts               پلاگین‌های سطح بالا
-├─ gradle.properties              تنظیمات Gradle
+├─ scripts/make-keystore.sh        ساخت کلید امضا (بیرون از ریپو)
+├─ gradle/libs.versions.toml       نسخه‌ی همه‌ی وابستگی‌ها (یک جا)
+├─ settings.gradle.kts, build.gradle.kts, gradle.properties
 ├─ app/
-│  ├─ build.gradle.kts            تنظیم برنامه، ABI، امضا از متغیر محیطی
+│  ├─ build.gradle.kts             تنظیم برنامه، ABI، امضا از متغیر محیطی
 │  └─ src/
 │     ├─ main/
 │     │  ├─ AndroidManifest.xml
 │     │  ├─ kotlin/app/kurdshare/
-│     │  │  ├─ MainActivity.kt           تنها Activity
+│     │  │  ├─ MainActivity.kt                 تنها Activity (AppCompat)
+│     │  │  ├─ core/i18n/AppLanguage.kt        زبان‌ها + تعویض زبان + RTL
+│     │  │  ├─ data/settings/SettingsRepository.kt   ذخیره‌ی تم (DataStore)
 │     │  │  └─ ui/
-│     │  │     ├─ theme/ColorTokens.kt   رنگ‌های HSL (فایل مرکزی)
-│     │  │     ├─ theme/KurdShareTheme.kt
-│     │  │     └─ home/HomeScreen.kt     صفحه‌ی موقت
+│     │  │     ├─ KurdShareApp.kt              ریشه: تم، نوار سیستم، زبان
+│     │  │     ├─ theme/ColorTokens.kt         رنگ‌های HSL هر ۵ تم (فایل مرکزی)
+│     │  │     ├─ theme/AppPalette.kt          مدل پالت + نگاشت به Material 3
+│     │  │     ├─ theme/ThemeId.kt             شناسه‌ی ۵ تم
+│     │  │     ├─ theme/Typography.kt          فونت Vazirmatn
+│     │  │     ├─ theme/KurdShareTheme.kt      تم + جهت صفحه
+│     │  │     ├─ settings/AppearanceCard.kt   انتخاب تم و زبان
+│     │  │     ├─ settings/SettingsViewModel.kt
+│     │  │     └─ home/HomeScreen.kt           صفحه‌ی موقت
 │     │  └─ res/
-│     │     ├─ values/strings.xml        انگلیسی
-│     │     ├─ values-fa/strings.xml     فارسی
-│     │     ├─ values-ckb/strings.xml    کوردی سۆرانی
-│     │     └─ drawable, mipmap-*        آیکون خورشید ۲۱ زبانه
-│     └─ test/.../StringResourcesTest.kt تست هماهنگی ترجمه‌ها
+│     │     ├─ values, values-fa, values-ckb   ترجمه‌ها
+│     │     ├─ font/                           Vazirmatn (Regular, Bold)
+│     │     ├─ xml/locales_config.xml          زبان‌ها برای تنظیمات اندروید ۱۳+
+│     │     └─ drawable, mipmap-*              آیکون خورشید ۲۱ زبانه
+│     └─ test/                                 تست‌های واحد (ترجمه، کنتراست، زبان، تم)
 ├─ docs/
-│  ├─ PROJECT_STATE.md            حافظه‌ی پروژه (اول از همه این را بخوان)
-│  └─ Manual.html                 همین راهنما
+│  ├─ PROJECT_STATE.md             حافظه‌ی پروژه (اول از همه این را بخوان)
+│  ├─ Manual.html                  همین راهنما (تولیدشده)
+│  ├─ manual-src/                  منبع ساخت راهنما
+│  └─ licenses/Vazirmatn-OFL.txt
 ├─ CHANGELOG.md
 └─ README.md""") + callout("note", "پوشه‌های <code>ui/…</code> در مرحله‌های بعد زیاد می‌شوند و هر قابلیت پوشه‌ی جدا (مثلاً <code>transfer/</code>، <code>wifidirect/</code>) خواهد داشت.")))
 
@@ -51,7 +58,7 @@ git push                         # ارسال به GitHub""") + callout("warn", 
  "<h3>کارهای پرکاربرد</h3>" + code("bash", """
 git log --oneline -10            # ده کامیت آخر را نشان می‌دهد
 git diff                         # تغییرات هنوز کامیت‌نشده را نشان می‌دهد
-git tag v0.1.1 && git push --tags   # روی نسخه‌ی فعلی برچسب می‌گذارد و می‌فرستد
+git tag v0.2.0 && git push --tags   # روی نسخه‌ی فعلی برچسب می‌گذارد و می‌فرستد
 git reset --soft HEAD~1          # آخرین کامیت (پوش‌نشده) را برمی‌گرداند و تغییرات را نگه می‌دارد
 git restore .                    # تغییرات کامیت‌نشده را دور می‌ریزد (برگشت‌ناپذیر!)""") +
  callout("bad", "<b>اگر اشتباهی keystore یا رمز را کامیت کردی:</b> حذف از ریپو کافی نیست؛ در تاریخچه می‌ماند. کلید را باطل‌شده فرض کن: کلید جدید بساز، Secretها را عوض کن و بعد تاریخچه را پاک کن (یا ریپو را از نو بساز).")))
@@ -60,8 +67,8 @@ S.append(section("roadmap", "نقشه‌ی راه و تصمیم‌ها", "مرج
  "همه‌ی مرحله‌ها؛ هر مرحله مستقل و قابل تست است و در پایانش پروژه سالم می‌ماند.",
  table(["مرحله", "کار", "نسخه", "وضعیت"], [
   ["۱-الف", "اسکلت پروژه، CI، امضا، سه زبان، آیکون", "0.1.0", '<span class="tag ok">انجام شد</span>'],
-  ["۱-ب", "راهنمای Manual.html", "0.1.1", '<span class="tag ok">این نسخه</span>'],
-  ["۲", "سیستم طراحی: ۵ تم، تعویض زبان داخل برنامه، فونت داخلی", "0.2.0", '<span class="tag">بعدی</span>'],
+  ["۱-ب", "راهنمای Manual.html", "0.1.1", '<span class="tag ok">انجام شد</span>'],
+  ["۲", "سیستم طراحی: ۵ تم، تعویض زبان داخل برنامه، فونت داخلی", "0.2.0", '<span class="tag ok">این نسخه</span>'],
   ["۳", "ناوبری و صفحه‌های اصلی، حالت‌های خالی/بارگذاری/خطا، DataStore", "0.3.0", '<span class="tag">بعدی</span>'],
   ["۴", "لاگ خطا و عیب‌یابی، پشتیبان‌گیری/بازیابی", "0.4.0", '<span class="tag">بعدی</span>'],
   ["۵", "مجوزها و کشف دستگاه با Wi‑Fi Direct", "0.5.0", '<span class="tag">بعدی</span>'],
@@ -78,11 +85,16 @@ S.append(section("roadmap", "نقشه‌ی راه و تصمیم‌ها", "مرج
   ["بدون Gradle wrapper jar", "ریپو بدون فایل باینری؛ CI خودش Gradle را نصب می‌کند"],
   ["رنگ‌ها فقط HSL و در یک فایل", "تغییر ظاهر آسان؛ آیکون XML ناچار hex است"],
   ["ترجمه‌ها در منابع اندروید", "تعویض زبان و RTL استاندارد؛ تست خودکار هماهنگی کلیدها"],
+  ["تعویض زبان با AppCompat (per-app locales)", "روش استاندارد؛ ذخیره‌ی انتخاب را هم خودش انجام می‌دهد و با تنظیمات اندروید ۱۳+ هماهنگ است"],
+  ["تم‌ها با DataStore، زبان با AppCompat", "تم ذخیره‌ی ساده‌ی کلید-مقدار است؛ DataStore ناهمگام و امن است و در مرحله‌ی ۳ برای بقیه‌ی تنظیمات هم استفاده می‌شود"],
+  ["فونت Vazirmatn (دو وزن ثابت TTF)", "همه‌ی حروف فارسی و سۆرانی را دارد؛ نسخه‌ی متغیر روی اندروید ۷ کامل پشتیبانی نمی‌شود"],
+  ["۵ تم برنامه = ۵ تم راهنما (همان HSL)", "ظاهر یکپارچه؛ کد Kotlin رنگ‌ها از همان داده‌ی راهنما تولید شده"],
  ])))
 
 S.append(section("changelog", "تاریخچه‌ی نسخه‌ها", "مرجع", "changelog version history نسخه تغییرات",
  "قرارداد نام ZIP: <code>Kurd-Share-vX.Y.Z.zip</code> با SemVer. برای ادامه‌ی کار در چت جدید، ZIP آخر را بده؛ <code>docs/PROJECT_STATE.md</code> همه‌چیز را به Claude می‌گوید.",
  table(["نسخه", "تغییر"], [
+  ["<code>0.2.0</code>", "سیستم طراحی: ۵ تم HSL (خورشید، آسمان، نعنا، شب آرام، پرچم)، تعویض زبان داخل برنامه (fa / ckb / en / زبان گوشی) با RTL خودکار، فونت داخلی Vazirmatn، ذخیره‌ی تم با DataStore، کارت «ظاهر برنامه»، تست کنتراست و زبان. MainActivity حالا AppCompatActivity است."],
   ["<code>0.1.1</code>", "اضافه‌شدن <code>docs/Manual.html</code> با ۵ تم، جستجو، کپی کد و چک‌لیست. شماره‌ی نسخه 0.1.1. بدون تغییر رفتار برنامه."],
   ["<code>0.1.0</code>", "اسکلت پروژه (Kotlin + Compose)، CI با GitHub Actions (APK هر معماری + universal)، امضا با Secrets، سه زبان، تست هماهنگی ترجمه‌ها، آیکون خورشید ۲۱ زبانه."],
  ])))

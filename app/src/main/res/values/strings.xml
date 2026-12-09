@@ -1,5 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Kurd-Share</string>
-    <string name="home_placeholder">The project skeleton is ready. More features are coming soon.</string>
+    <string name="home_placeholder">Pick a theme and a language below. The real features arrive in the next steps.</string>
+    <string name="appearance_title">Appearance</string>
+    <string name="theme_title">Theme</string>
+    <string name="language_title">Language</string>
+    <string name="theme_sun">Sun</string>
+    <string name="theme_sky">Sky</string>
+    <string name="theme_mint">Mint</string>
+    <string name="theme_dusk">Calm night</string>
+    <string name="theme_flag">Flag</string>
+    <string name="lang_system">Phone language</string>
+    <string name="preview_title">Preview</string>
+    <string name="btn_primary_sample">Primary button</string>
+    <string name="btn_secondary_sample">Secondary button</string>
+    <string name="status_ok">Success</string>
+    <string name="status_warn">Warning</string>
+    <string name="status_error">Error</string>
+    <string name="status_info">Info</string>
+
+    <!-- Language names are written in their own language and are not translated. -->
+    <string name="lang_native_fa" translatable="false">فارسی</string>
+    <string name="lang_native_ckb" translatable="false">کوردی (سۆرانی)</string>
+    <string name="lang_native_en" translatable="false">English</string>
 </resources>
