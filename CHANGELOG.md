@@ -2,6 +2,14 @@
 
 Format: [SemVer](https://semver.org). Newest first.
 
+## 0.1.1 - 2026-12-09
+### Added
+- `docs/Manual.html`: full offline guide (no CDN, bundled font), 5 HSL themes (3 light, 1 calm dark, 1 custom),
+  searchable sidebar, copy buttons on code, persistent checklists, troubleshooting tables.
+- `docs/manual-src/`: generator sources (`python3 docs/manual-src/build.py`).
+### Changed
+- App version 0.1.1 (versionCode 101). No behavior change.
+
 ## 0.1.0 - 2026-12-09
 ### Added
 - Project skeleton: Kotlin + Jetpack Compose (Material 3), single activity, placeholder home screen.

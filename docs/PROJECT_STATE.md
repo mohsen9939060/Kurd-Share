@@ -4,7 +4,7 @@
 
 ## 1. Summary
 - Kurd-Share: send files and apps (APK) between Android phones with Wi-Fi Direct. Private, offline, personal use.
-- Current version: **0.1.0** (step 1-A done) | Date: 2026-12-09
+- Current version: **0.1.1** (steps 1-A and 1-B done) | Date: 2026-12-09
 
 ## 2. Platforms, languages, tech, repo, preferences
 - Platform: Android only. minSdk 24 (Android 7.0), target/compileSdk 35. Package `app.kurdshare`.
@@ -44,10 +44,12 @@
 - `res/drawable/ic_launcher_*.xml`, `res/mipmap-anydpi*/ic_launcher.xml` - icon (21-ray sun)
 - `app/src/test/.../StringResourcesTest.kt` - keeps translations in sync
 - `docs/PROJECT_STATE.md`, `README.md`, `CHANGELOG.md`
+- `docs/Manual.html` - GENERATED guide (do not hand-edit; 216 KB, one huge font line)
+- `docs/manual-src/` - generator: `content1-3.py` (sections), `lib.py` (5 HSL themes + helpers), `build.py` (VERSION), `base.css`, `tail.js`, `vazirmatn.woff2.txt`
 
 ## 5. Steps
 - ✅ 1-A Skeleton + CI + icon (0.1.0)
-- ⏳ 1-B docs/Manual.html in the style of the user's sample (0.1.1)
+- ✅ 1-B docs/Manual.html in the style of the user's sample (0.1.1)
 - ⏳ 2 Design system: 5 themes + i18n + in-app language switch + bundled font
 - ⏳ 3 Navigation and main screens (offline, empty/loading/error states, accessibility, DataStore)
 - ⏳ 4 Error log + troubleshooting screen + Backup/Restore
@@ -68,14 +70,16 @@
 
 ## 7. Open questions and waiting on the user
 - ❓ Does `unzip`/`git push`/first Actions run work? Send the red log if it fails.
+- ❓ Is the Manual's theme set (sun, sky, mint, dusk, flag) OK?
 - ⏸ Waiting for the user to create the keystore (`scripts/make-keystore.sh`) and the 4 secrets (optional for now).
 
 ## 8. Exact next step
-Prompt for the next chat: "ok, ادامه بده: مرحله ۱-ب (Manual.html)". Attach this ZIP and the sample Manual.html.
-The Manual must copy the sample's structure: sticky sidebar with search, hero, numbered steps, callouts
-(note/ok/warn/bad), code blocks with copy button, tables, checklists. Needs 5 HSL themes
-(3 light, 1 dark, 1 custom) instead of the sample's auto/light/dark, and a first section
-"🆕 What's new in this version".
+Prompt for the next chat: "ok, مرحله ۲". Attach the latest ZIP.
+Manual workflow each step: edit `docs/manual-src/content*.py` (add/modify sections, first section = "What's new" with
+version + user checklist), bump VERSION in `build.py`, run `python3 docs/manual-src/build.py`. Never view the whole Manual.html.
+Step 2 plan: 5 app themes (3 light, 1 calm dark gray, 1 custom) in ColorTokens.kt with HSL, in-app language switch
+(fa/ckb/en + auto RTL/LTR, probably AppCompat per-app locales), bundled font covering Sorani letters.
 
 ## 9. Changelog (short)
+- 0.1.1: Manual.html (5 themes, search, copy, checklists) + generator sources.
 - 0.1.0: skeleton, CI, signing via secrets, 3 languages, 21-ray sun icon, i18n test.

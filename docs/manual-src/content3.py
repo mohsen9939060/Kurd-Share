@@ -1,0 +1,112 @@
+from lib import *
+S = SECTIONS
+
+S.append(section("structure", "ساختار پروژه", "نگهداری", "files tree map ساختار فایل",
+ "هر فایل یک مسئولیت دارد. نقشه‌ی کامل‌تر در <code>docs/PROJECT_STATE.md</code> است.",
+ code("tree", """
+Kurd-Share/
+├─ .github/workflows/build.yml     ساخت خودکار: تست + APK برای هر معماری
+├─ scripts/
+│  └─ make-keystore.sh            ساخت کلید امضا (بیرون از ریپو)
+├─ gradle/libs.versions.toml      نسخه‌ی همه‌ی وابستگی‌ها (یک جا)
+├─ settings.gradle.kts            تنظیم ماژول‌ها و مخزن‌ها
+├─ build.gradle.kts               پلاگین‌های سطح بالا
+├─ gradle.properties              تنظیمات Gradle
+├─ app/
+│  ├─ build.gradle.kts            تنظیم برنامه، ABI، امضا از متغیر محیطی
+│  └─ src/
+│     ├─ main/
+│     │  ├─ AndroidManifest.xml
+│     │  ├─ kotlin/app/kurdshare/
+│     │  │  ├─ MainActivity.kt           تنها Activity
+│     │  │  └─ ui/
+│     │  │     ├─ theme/ColorTokens.kt   رنگ‌های HSL (فایل مرکزی)
+│     │  │     ├─ theme/KurdShareTheme.kt
+│     │  │     └─ home/HomeScreen.kt     صفحه‌ی موقت
+│     │  └─ res/
+│     │     ├─ values/strings.xml        انگلیسی
+│     │     ├─ values-fa/strings.xml     فارسی
+│     │     ├─ values-ckb/strings.xml    کوردی سۆرانی
+│     │     └─ drawable, mipmap-*        آیکون خورشید ۲۱ زبانه
+│     └─ test/.../StringResourcesTest.kt تست هماهنگی ترجمه‌ها
+├─ docs/
+│  ├─ PROJECT_STATE.md            حافظه‌ی پروژه (اول از همه این را بخوان)
+│  └─ Manual.html                 همین راهنما
+├─ CHANGELOG.md
+└─ README.md""") + callout("note", "پوشه‌های <code>ui/…</code> در مرحله‌های بعد زیاد می‌شوند و هر قابلیت پوشه‌ی جدا (مثلاً <code>transfer/</code>، <code>wifidirect/</code>) خواهد داشت.")))
+
+S.append(section("gitflow", "گیت و GitHub برای کارهای تکراری", "نگهداری", "git github workflow rsync tag undo secret گیت",
+ "هر نسخه‌ی جدید Claude یک ZIP کامل است. این‌ها روشی تمیز برای گذاشتنش روی ریپوی فعلی‌اند.",
+ "<h3>گذاشتن ZIP جدید روی ریپو</h3>" + code("bash", """
+cd ~/Projects
+rm -rf /tmp/ks && mkdir /tmp/ks                              # پوشه‌ی موقت تمیز
+unzip ~/Downloads/Kurd-Share-vX.Y.Z.zip -d /tmp/ks          # ZIP را در پوشه‌ی موقت باز می‌کند
+rsync -avn --delete --exclude=.git /tmp/ks/Kurd-Share/ ~/Projects/Kurd-Share/   # فقط نشان می‌دهد چه چیزی عوض می‌شود (-n = بدون اجرا)
+rsync -a --delete --exclude=.git /tmp/ks/Kurd-Share/ ~/Projects/Kurd-Share/     # واقعاً همگام می‌کند و فایل‌های حذف‌شده را هم پاک می‌کند
+cd Kurd-Share
+git status                       # فایل‌های تغییرکرده را نشان می‌دهد
+git add .                        # همه را آماده‌ی کامیت می‌کند
+git commit -m "vX.Y.Z: توضیح"    # ثبت نسخه
+git push                         # ارسال به GitHub""") + callout("warn", "<code>--delete</code> فایل‌هایی را که در ZIP نیستند از پوشه‌ی پروژه پاک می‌کند. به همین دلیل اول یک بار با <code>-n</code> بزن و خروجی را نگاه کن.") +
+ "<h3>کارهای پرکاربرد</h3>" + code("bash", """
+git log --oneline -10            # ده کامیت آخر را نشان می‌دهد
+git diff                         # تغییرات هنوز کامیت‌نشده را نشان می‌دهد
+git tag v0.1.1 && git push --tags   # روی نسخه‌ی فعلی برچسب می‌گذارد و می‌فرستد
+git reset --soft HEAD~1          # آخرین کامیت (پوش‌نشده) را برمی‌گرداند و تغییرات را نگه می‌دارد
+git restore .                    # تغییرات کامیت‌نشده را دور می‌ریزد (برگشت‌ناپذیر!)""") +
+ callout("bad", "<b>اگر اشتباهی keystore یا رمز را کامیت کردی:</b> حذف از ریپو کافی نیست؛ در تاریخچه می‌ماند. کلید را باطل‌شده فرض کن: کلید جدید بساز، Secretها را عوض کن و بعد تاریخچه را پاک کن (یا ریپو را از نو بساز).")))
+
+S.append(section("roadmap", "نقشه‌ی راه و تصمیم‌ها", "مرجع", "roadmap steps plan مراحل نقشه",
+ "همه‌ی مرحله‌ها؛ هر مرحله مستقل و قابل تست است و در پایانش پروژه سالم می‌ماند.",
+ table(["مرحله", "کار", "نسخه", "وضعیت"], [
+  ["۱-الف", "اسکلت پروژه، CI، امضا، سه زبان، آیکون", "0.1.0", '<span class="tag ok">انجام شد</span>'],
+  ["۱-ب", "راهنمای Manual.html", "0.1.1", '<span class="tag ok">این نسخه</span>'],
+  ["۲", "سیستم طراحی: ۵ تم، تعویض زبان داخل برنامه، فونت داخلی", "0.2.0", '<span class="tag">بعدی</span>'],
+  ["۳", "ناوبری و صفحه‌های اصلی، حالت‌های خالی/بارگذاری/خطا، DataStore", "0.3.0", '<span class="tag">بعدی</span>'],
+  ["۴", "لاگ خطا و عیب‌یابی، پشتیبان‌گیری/بازیابی", "0.4.0", '<span class="tag">بعدی</span>'],
+  ["۵", "مجوزها و کشف دستگاه با Wi‑Fi Direct", "0.5.0", '<span class="tag">بعدی</span>'],
+  ["۶", "اتصال و جفت‌سازی امن (کد تأیید)", "0.6.0", '<span class="tag">بعدی</span>'],
+  ["۷", "انتقال فایل: انتخاب با SAF، پیشرفت، سرویس پیش‌زمینه", "0.7.0", '<span class="tag">بعدی</span>'],
+  ["۸", "ارسال برنامه (APK) و راهنمای نصب", "0.8.0", '<span class="tag">بعدی</span>'],
+  ["۹", "صف چندفایلی، ادامه‌ی انتقال، تاریخچه", "0.9.0", '<span class="tag">بعدی</span>'],
+  ["۱۰", "تست‌های بیشتر در CI و پولیش نهایی", "1.0.0", '<span class="tag">بعدی</span>'],
+  ["۱۱", "(اختیاری) حالت جایگزین هات‌اسپات یا دریافت با مرورگر", "1.1.0", '<span class="tag warn">اختیاری</span>'],
+ ]) + "<h3>تصمیم‌های مهم و دلیلشان</h3>" + table(["تصمیم", "دلیل"], [
+  ["Compose + Material 3، MVVM ساده، بدون Hilt", "وابستگی کمتر؛ تزریق دستی برای این اندازه کافی است"],
+  ["minSdk 24 (اندروید ۷)", "پوشش تقریباً همه‌ی گوشی‌های فعال"],
+  ["انتقال با سوکت TCP روی Wi‑Fi Direct و کلید مشتق از کد جفت‌سازی", "امنیت بدون سرور یا اینترنت"],
+  ["بدون Gradle wrapper jar", "ریپو بدون فایل باینری؛ CI خودش Gradle را نصب می‌کند"],
+  ["رنگ‌ها فقط HSL و در یک فایل", "تغییر ظاهر آسان؛ آیکون XML ناچار hex است"],
+  ["ترجمه‌ها در منابع اندروید", "تعویض زبان و RTL استاندارد؛ تست خودکار هماهنگی کلیدها"],
+ ])))
+
+S.append(section("changelog", "تاریخچه‌ی نسخه‌ها", "مرجع", "changelog version history نسخه تغییرات",
+ "قرارداد نام ZIP: <code>Kurd-Share-vX.Y.Z.zip</code> با SemVer. برای ادامه‌ی کار در چت جدید، ZIP آخر را بده؛ <code>docs/PROJECT_STATE.md</code> همه‌چیز را به Claude می‌گوید.",
+ table(["نسخه", "تغییر"], [
+  ["<code>0.1.1</code>", "اضافه‌شدن <code>docs/Manual.html</code> با ۵ تم، جستجو، کپی کد و چک‌لیست. شماره‌ی نسخه 0.1.1. بدون تغییر رفتار برنامه."],
+  ["<code>0.1.0</code>", "اسکلت پروژه (Kotlin + Compose)، CI با GitHub Actions (APK هر معماری + universal)، امضا با Secrets، سه زبان، تست هماهنگی ترجمه‌ها، آیکون خورشید ۲۱ زبانه."],
+ ])))
+
+S.append(section("cheat", "دستورهای سریع", "مرجع", "cheat sheet commands دستور",
+ "همه‌چیز در یک نگاه (Ubuntu / bash).",
+ code("bash", """
+# --- اولین بار ---
+git init -b main                                    # ریپوی محلی می‌سازد
+git remote add origin git@github.com:USER/Kurd-Share.git   # ریپوی GitHub را وصل می‌کند
+git push -u origin main                             # اولین ارسال
+
+# --- هر نسخه‌ی جدید ---
+git status                                          # وضعیت فایل‌ها
+git add .                                           # آماده‌ی کامیت
+git commit -m "vX.Y.Z: توضیح"                       # ثبت
+git push                                            # ارسال و شروع ساخت در Actions
+
+# --- کلید امضا ---
+./scripts/make-keystore.sh                          # کلید را بیرون از ریپو می‌سازد
+keytool -printcert -jarfile app-arm64-v8a-release.apk   # امضای APK را نشان می‌دهد
+
+# --- بررسی ---
+git remote -v                                       # آدرس ریپو را نشان می‌دهد
+ls -a                                               # فایل‌های مخفی (.github, .gitignore) را نشان می‌دهد
+git log --oneline -10                               # ده کامیت آخر""") +
+ '<footer class="end">این راهنما همراه پروژه است (<code>docs/Manual.html</code>) و بدون اینترنت کار می‌کند. در هر مرحله به‌روز می‌شود.</footer>'))
