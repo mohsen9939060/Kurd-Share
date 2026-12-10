@@ -2,6 +2,20 @@
 
 Format: [SemVer](https://semver.org). Newest first.
 
+## 0.4.0 - 2026-12-10
+### Added
+- Logging: `AppLog` (logcat + rotating private file, written on a background thread), `LogFileStore`, `LogFormatter`.
+- Crash recording: `CrashReporter` (uncaught-exception handler) + `CrashStore`; `KurdShareApplication` starts both.
+- Diagnostics screen (Settings > Diagnostics): app/device facts, last crash, recent log, copy/share one text report.
+- Backup/Restore (Settings > Data): versioned JSON file (theme + language) through the system file picker (no permissions).
+  `BackupCodec`, `BackupFileIo`, `BackupViewModel`, clear error messages for bad files.
+- Shared `ActionCard` and `StatusBanner` components.
+- Tests: LogFormatter, LogFileStore (rotation), CrashStore, DiagnosticsReport, BackupCodec (all failure modes).
+### Changed
+- "UI states preview" moved under Diagnostics; Settings now has Data / More sections.
+- Test-only dependency `org.json:json` (real JSON on the JVM). Not shipped in the APK.
+- Settings save failures are now logged instead of silently ignored.
+
 ## 0.3.0 - 2026-12-09
 ### Added
 - Navigation: `Destination`, saveable `Navigator` (back stack survives language change / process death), `AppNavHost`,

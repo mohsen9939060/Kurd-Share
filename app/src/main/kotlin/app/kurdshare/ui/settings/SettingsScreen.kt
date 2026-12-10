@@ -9,15 +9,16 @@ import app.kurdshare.ui.components.ScreenScaffold
 import app.kurdshare.ui.components.SectionTitle
 import app.kurdshare.ui.theme.ThemeId
 
-/** Settings: appearance (theme + language), a live theme preview, and links to other screens. */
+/** Settings: appearance (theme + language), a live theme preview, data, and links to other screens. */
 @Composable
 fun SettingsScreen(
     selectedTheme: ThemeId,
     onThemeSelected: (ThemeId) -> Unit,
     selectedLanguage: AppLanguage,
     onLanguageSelected: (AppLanguage) -> Unit,
+    onOpenBackup: () -> Unit,
+    onOpenDiagnostics: () -> Unit,
     onOpenAbout: () -> Unit,
-    onOpenStatesPreview: () -> Unit,
     onBack: () -> Unit,
 ) {
     ScreenScaffold(title = stringResource(R.string.settings_title), onBack = onBack) {
@@ -28,9 +29,10 @@ fun SettingsScreen(
             onLanguageSelected = onLanguageSelected,
         )
         ThemePreviewCard()
+        SectionTitle(stringResource(R.string.settings_data_title))
+        NavRow(label = stringResource(R.string.settings_backup), onClick = onOpenBackup)
         SectionTitle(stringResource(R.string.settings_more_title))
+        NavRow(label = stringResource(R.string.settings_diagnostics), onClick = onOpenDiagnostics)
         NavRow(label = stringResource(R.string.settings_about), onClick = onOpenAbout)
-        SectionTitle(stringResource(R.string.settings_developer_title))
-        NavRow(label = stringResource(R.string.settings_states_preview), onClick = onOpenStatesPreview)
     }
 }

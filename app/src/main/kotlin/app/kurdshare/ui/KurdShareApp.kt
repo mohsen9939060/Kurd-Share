@@ -14,6 +14,7 @@ import app.kurdshare.core.i18n.AppLanguage
 import app.kurdshare.core.i18n.LanguageController
 import app.kurdshare.ui.navigation.AppNavHost
 import app.kurdshare.ui.navigation.Navigator
+import app.kurdshare.ui.settings.BackupViewModel
 import app.kurdshare.ui.settings.SettingsViewModel
 import app.kurdshare.ui.theme.KurdShareTheme
 import app.kurdshare.ui.theme.ThemeId
@@ -25,6 +26,7 @@ import app.kurdshare.ui.theme.ThemeId
 @Composable
 fun KurdShareApp(
     viewModel: SettingsViewModel,
+    backupViewModel: BackupViewModel,
     onSystemBars: (dark: Boolean) -> Unit,
 ) {
     val settings by viewModel.state.collectAsState()
@@ -47,6 +49,7 @@ fun KurdShareApp(
             selectedTheme = themeId,
             onThemeSelected = viewModel::selectTheme,
             selectedLanguage = language,
+            backupViewModel = backupViewModel,
             onLanguageSelected = { chosen: AppLanguage ->
                 language = chosen
                 LanguageController.apply(chosen) // AppCompat restarts the activity with the new language

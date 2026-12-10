@@ -5,5 +5,7 @@ enum class Destination {
     HOME,
     SETTINGS,
     ABOUT,
+    BACKUP,
+    DIAGNOSTICS,
     STATES_PREVIEW,
 }

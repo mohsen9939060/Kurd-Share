@@ -8,6 +8,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import app.kurdshare.ui.KurdShareApp
+import app.kurdshare.ui.settings.BackupViewModel
 import app.kurdshare.ui.settings.SettingsViewModel
 
 /**
@@ -19,12 +20,17 @@ class MainActivity : AppCompatActivity() {
         SettingsViewModel.Factory(applicationContext)
     }
 
+    private val backupViewModel: BackupViewModel by viewModels {
+        BackupViewModel.Factory(applicationContext)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             KurdShareApp(
                 viewModel = settingsViewModel,
+                backupViewModel = backupViewModel,
                 onSystemBars = ::applySystemBars,
             )
         }

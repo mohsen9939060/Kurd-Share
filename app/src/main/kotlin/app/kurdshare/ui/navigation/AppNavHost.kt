@@ -4,7 +4,10 @@ import androidx.compose.runtime.Composable
 import app.kurdshare.core.i18n.AppLanguage
 import app.kurdshare.ui.about.AboutScreen
 import app.kurdshare.ui.dev.StatesPreviewScreen
+import app.kurdshare.ui.diagnostics.DiagnosticsScreen
 import app.kurdshare.ui.home.HomeScreen
+import app.kurdshare.ui.settings.BackupScreen
+import app.kurdshare.ui.settings.BackupViewModel
 import app.kurdshare.ui.settings.SettingsScreen
 import app.kurdshare.ui.theme.ThemeId
 
@@ -16,6 +19,7 @@ fun AppNavHost(
     onThemeSelected: (ThemeId) -> Unit,
     selectedLanguage: AppLanguage,
     onLanguageSelected: (AppLanguage) -> Unit,
+    backupViewModel: BackupViewModel,
 ) {
     when (navigator.current) {
         Destination.HOME -> HomeScreen(
@@ -26,9 +30,16 @@ fun AppNavHost(
             onThemeSelected = onThemeSelected,
             selectedLanguage = selectedLanguage,
             onLanguageSelected = onLanguageSelected,
+            onOpenBackup = { navigator.navigate(Destination.BACKUP) },
+            onOpenDiagnostics = { navigator.navigate(Destination.DIAGNOSTICS) },
             onOpenAbout = { navigator.navigate(Destination.ABOUT) },
-            onOpenStatesPreview = { navigator.navigate(Destination.STATES_PREVIEW) },
             onBack = { navigator.back() },
+        )
+        Destination.BACKUP -> BackupScreen(viewModel = backupViewModel, onBack = { navigator.back() })
+        Destination.DIAGNOSTICS -> DiagnosticsScreen(
+            themeKey = selectedTheme.key,
+            onBack = { navigator.back() },
+            onOpenStatesPreview = { navigator.navigate(Destination.STATES_PREVIEW) },
         )
         Destination.ABOUT -> AboutScreen(onBack = { navigator.back() })
         Destination.STATES_PREVIEW -> StatesPreviewScreen(onBack = { navigator.back() })

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import app.kurdshare.core.log.AppLog
 import app.kurdshare.data.settings.SettingsRepository
 import app.kurdshare.ui.theme.ThemeId
 import java.io.IOException
@@ -35,8 +36,9 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
         viewModelScope.launch {
             try {
                 repository.setTheme(id)
-            } catch (_: IOException) {
+            } catch (error: IOException) {
                 // Could not save: the theme still applies until the app is closed.
+                AppLog.w("Settings", "Could not save the theme", error)
             }
         }
     }

@@ -18,9 +18,9 @@ android {
         applicationId = "app.kurdshare"
         minSdk = 24
         targetSdk = 35
-        // versionCode = major * 10000 + minor * 100 + patch  (0.3.0 -> 300)
-        versionCode = 300
-        versionName = "0.3.0"
+        // versionCode = major * 10000 + minor * 100 + patch  (0.4.0 -> 400)
+        versionCode = 400
+        versionName = "0.4.0"
     }
 
     signingConfigs {
@@ -98,4 +98,6 @@ dependencies {
     implementation(libs.compose.material.icons.core)
 
     testImplementation(libs.junit)
+    // Real org.json for JVM unit tests (the Android jar only has empty stubs).
+    testImplementation(libs.json)
 }
