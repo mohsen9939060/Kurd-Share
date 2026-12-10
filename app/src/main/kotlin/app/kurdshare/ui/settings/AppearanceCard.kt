@@ -23,6 +23,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.kurdshare.R
 import app.kurdshare.core.i18n.AppLanguage
@@ -51,6 +53,7 @@ fun AppearanceCard(
                 text = stringResource(R.string.appearance_title),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.semantics { heading() },
             )
 
             SectionLabel(stringResource(R.string.theme_title))

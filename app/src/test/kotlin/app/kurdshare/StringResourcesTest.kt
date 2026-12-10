@@ -36,6 +36,19 @@ class StringResourcesTest {
     }
 
     @Test
+    fun formatPlaceholdersMatchAcrossLocales() {
+        val placeholder = Regex("%\\d\\$[sd]")
+        val base = load("values")
+        for (locale in locales) {
+            load(locale).forEach { (key, value) ->
+                val expected = placeholder.findAll(base.getValue(key)).map { it.value }.sorted().toList()
+                val actual = placeholder.findAll(value).map { it.value }.sorted().toList()
+                assertEquals("Placeholders of '$key' differ in $locale", expected, actual)
+            }
+        }
+    }
+
+    @Test
     fun noValueIsEmpty() {
         for (dir in listOf("values") + locales) {
             load(dir).forEach { (key, value) ->

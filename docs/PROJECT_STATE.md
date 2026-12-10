@@ -4,7 +4,7 @@
 
 ## 1. Summary
 - Kurd-Share: send files and apps (APK) between Android phones with Wi-Fi Direct. Private, offline, personal use.
-- Current version: **0.2.0** (step 2 done) | Date: 2026-12-09
+- Current version: **0.3.0** (step 3 done) | Date: 2026-12-09
 
 ## 2. Platforms, languages, tech, repo, preferences
 - Platform: Android only. minSdk 24 (Android 7.0), target/compileSdk 35. Package `app.kurdshare`.
@@ -35,6 +35,8 @@
 - Launcher icon colors in XML are hex converted from HSL (XML cannot use hsl()).
 - `allowBackup=false`: data stays on device; in-app Backup/Restore comes in step 4.
 - minSdk 24: covers practically all active phones; excludes only Android 6 and older.
+- Navigation: own tiny `Navigator` (enum Destination + saveable stack), no navigation-compose (4 screens only); revisit if args/deep links appear.
+- Shared UI in `ui/components/` (ScreenScaffold, Cards, StateViews, UiState). Every screen uses ScreenScaffold.
 - Manual is GENERATED: edit `docs/manual-src/content*.py`, run `python3 docs/manual-src/build.py`.
 
 ## 4. File map
@@ -46,19 +48,22 @@
 - `.../MainActivity.kt` - AppCompat host, system bar style
 - `.../core/i18n/AppLanguage.kt` - AppLanguage enum, LanguageController, RTL set
 - `.../data/settings/SettingsRepository.kt` - DataStore (theme)
-- `.../ui/KurdShareApp.kt` - root: theme resolve, language state
+- `.../ui/KurdShareApp.kt` - root: theme resolve, language state, navigator + BackHandler
+- `.../ui/navigation/` - Destination, Navigator (saveable), AppNavHost
+- `.../ui/components/` - ScreenScaffold, Cards (AppCard, NavRow, FeatureCard), StateViews, UiState, Texts (SectionTitle, Tag)
+- `.../ui/about/AboutScreen.kt`, `.../ui/dev/StatesPreviewScreen.kt` (moves under Diagnostics in step 4)
 - `.../ui/theme/` - ColorTokens (HSL), AppPalette, ThemeId, Typography, KurdShareTheme
-- `.../ui/settings/` - SettingsViewModel, AppearanceCard (reuse in step 3 settings screen)
-- `.../ui/home/HomeScreen.kt` - TEMPORARY screen (appearance card + preview)
+- `.../ui/settings/` - SettingsScreen, SettingsViewModel, AppearanceCard, ThemePreviewCard
+- `.../ui/home/HomeScreen.kt` - Send/Receive cards (coming soon) + empty recent transfers
 - `res/values*/strings.xml` (en, fa, ckb), `res/font/`, `res/xml/locales_config.xml`, icon drawables
-- `app/src/test/` - StringResourcesTest, ThemeContrastTest, ThemeIdTest, AppLanguageTest
+- `app/src/test/` - StringResourcesTest (keys, placeholders, empty), ThemeContrastTest, ThemeIdTest, AppLanguageTest, NavigatorTest
 - `docs/PROJECT_STATE.md`, `docs/Manual.html` (generated), `docs/manual-src/`, `docs/licenses/`, `README.md`, `CHANGELOG.md`
 
 ## 5. Steps
 - ✅ 1-A Skeleton + CI + icon (0.1.0)
 - ✅ 1-B docs/Manual.html (0.1.1)
-- ✅ 2 Design system: 5 themes, in-app language, font (0.2.0) - awaiting first CI compile and device test
-- ⏳ 3 Navigation and main screens (real settings screen, offline, empty/loading/error states, accessibility)
+- ✅ 2 Design system: 5 themes, in-app language, font (0.2.0)
+- ✅ 3 Navigation + main screens + shared states + accessibility (0.3.0) - awaiting first CI compile and device test
 - ⏳ 4 Error log + troubleshooting screen + Backup/Restore
 - ⏳ 5 Permissions + device discovery (Wi-Fi Direct)
 - ⏳ 6 Connection + secure pairing
@@ -69,26 +74,28 @@
 - ⏳ 11 (optional) hotspot fallback / browser receive
 
 ## 6. Known bugs and technical debt
-- NOTHING compiled yet: only a Kotlin syntax pass (0 syntax errors) was possible here; the first Actions run is the first real build.
-  Risk spots if red: Compose API names (FlowRow, SystemBarStyle, ColorScheme surfaceContainer*), `Color.toArgb` in unit tests.
+- NOTHING compiled yet (steps 2 and 3): only a Kotlin syntax pass (0 syntax errors) is possible here; the first Actions run is the first real build.
+  Risk spots if red: Compose API names (FlowRow, SystemBarStyle, ColorScheme surfaceContainer*, Icons.AutoMirrored), `Color.toArgb` and `SaverScope` in unit tests.
 - Sorani (ckb) resource matching on older Android (API 24-29) is untested: verify on device (step-2 test checklist).
 - Brief white window flash before a dark theme is read (AppCompat Light window theme). Fix in polish step.
 - Per-ABI APKs identical to universal while there is no native code.
 - ckb and fa texts need native review (Sorani: "ڕووکار"=theme, "پونگ"=mint, "ئاڵا"=flag).
-- HomeScreen is temporary and will be replaced in step 3; AppearanceCard stays.
+- `StatesPreviewScreen` is a dev screen reachable from Settings; move under Diagnostics in step 4.
+- Home Send/Receive are non-interactive placeholders until steps 5-7.
 - Artifacts use free-plan storage (500 MB): retention 7 days.
 
 ## 7. Open questions and waiting on the user
-- ❓ Did the CI run go green? Did Sorani text and letters (ڕ ڵ ێ ۆ ە) look right on the phone?
+- ❓ Did the CI run go green (0.2.0 / 0.3.0)? Sorani text and letters on the phone? (device checklist in the Manual)
 - ⏸ Strongly recommended: create keystore (`scripts/make-keystore.sh`) + 4 Secrets so updates install over each other.
 
 ## 8. Exact next step
-Prompt for the next chat: "ok, مرحله ۳" (attach latest ZIP; mention CI result and the device test result).
-Step 3 plan: navigation (single-activity Compose navigation, no extra heavy deps if possible), real home screen,
-settings screen (reuse AppearanceCard), about screen, reusable empty/loading/error state components,
-accessibility pass, DataStore already in place. Update the Manual via manual-src (never view Manual.html whole).
+Prompt for the next chat: "ok, مرحله ۴" (attach latest ZIP; mention CI result and device test result).
+Step 4 plan: error log (in-memory ring buffer + file, copyable report), Diagnostics screen (device info, version, log,
+move StatesPreview here), global crash handler, Backup/Restore (single file with all settings via SAF).
+Update the Manual via manual-src (never view Manual.html whole).
 
 ## 9. Changelog (short)
+- 0.3.0: navigation, shared UI/state components, real Settings and About screens, accessibility, NavigatorTest.
 - 0.2.0: 5 themes (HSL), in-app language + RTL/LTR, Vazirmatn font, DataStore theme, appearance card, new tests.
 - 0.1.1: Manual.html (5 themes, search, copy, checklists) + generator sources.
 - 0.1.0: skeleton, CI, signing via secrets, 3 languages, 21-ray sun icon, i18n test.

@@ -2,6 +2,19 @@
 
 Format: [SemVer](https://semver.org). Newest first.
 
+## 0.3.0 - 2026-12-09
+### Added
+- Navigation: `Destination`, saveable `Navigator` (back stack survives language change / process death), `AppNavHost`,
+  system back handling. Screens: Home, Settings, About, UI states preview.
+- Shared UI: `ScreenScaffold` (insets, top bar, 640dp max width), `AppCard`, `NavRow`, `FeatureCard`, `Tag`,
+  `SectionTitle`, `LoadingState`, `EmptyState`, `ErrorState`, `UiState`, `UiStateHost`.
+- Accessibility: headings, live regions for loading/error, 48dp targets, merged card semantics, mirrored back arrow.
+- Real Settings screen (appearance + live theme preview + links), About screen (version from BuildConfig, privacy, licenses).
+- Tests: `NavigatorTest`, placeholder-parity check in `StringResourcesTest`.
+### Changed
+- Home screen is now real (Send/Receive "coming soon", empty recent transfers). Appearance card moved to Settings.
+- Dependencies: material-icons-core; `buildConfig` enabled. Manual updated.
+
 ## 0.2.0 - 2026-12-09
 ### Added
 - Design system: 5 themes (Sun, Sky, Mint = light; Calm night = dark; Flag = custom), all colors in HSL in

@@ -18,9 +18,9 @@ android {
         applicationId = "app.kurdshare"
         minSdk = 24
         targetSdk = 35
-        // versionCode = major * 10000 + minor * 100 + patch  (0.2.0 -> 200)
-        versionCode = 200
-        versionName = "0.2.0"
+        // versionCode = major * 10000 + minor * 100 + patch  (0.3.0 -> 300)
+        versionCode = 300
+        versionName = "0.3.0"
     }
 
     signingConfigs {
@@ -72,6 +72,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true // exposes BuildConfig.VERSION_NAME for the About screen
     }
 
     packaging {
@@ -94,6 +95,7 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)
     implementation(libs.compose.material3)
+    implementation(libs.compose.material.icons.core)
 
     testImplementation(libs.junit)
 }

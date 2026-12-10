@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Kurd-Share</string>
-    <string name="home_placeholder">یک تم و یک زبان انتخاب کن. امکانات اصلی در مرحله‌های بعد اضافه می‌شود.</string>
     <string name="appearance_title">ظاهر برنامه</string>
     <string name="theme_title">تم</string>
     <string name="language_title">زبان</string>
@@ -18,4 +17,36 @@
     <string name="status_warn">هشدار</string>
     <string name="status_error">خطا</string>
     <string name="status_info">اطلاعات</string>
+    <string name="home_tagline">فایل و برنامه را بدون اینترنت به گوشی‌های نزدیک بفرست.</string>
+    <string name="home_send_title">ارسال</string>
+    <string name="home_send_desc">فایل یا برنامه را انتخاب کن و به گوشی نزدیک بفرست.</string>
+    <string name="home_receive_title">دریافت</string>
+    <string name="home_receive_desc">فایل و برنامه را از گوشی نزدیک بگیر.</string>
+    <string name="badge_coming_soon">به‌زودی</string>
+    <string name="home_recent_title">انتقال‌های اخیر</string>
+    <string name="empty_transfers_title">هنوز انتقالی نیست</string>
+    <string name="empty_transfers_message">فایل‌هایی که می‌فرستی یا می‌گیری اینجا نمایش داده می‌شود.</string>
+    <string name="action_settings">تنظیمات</string>
+    <string name="action_back">بازگشت</string>
+    <string name="action_retry">تلاش دوباره</string>
+    <string name="settings_title">تنظیمات</string>
+    <string name="settings_more_title">بیشتر</string>
+    <string name="settings_about">درباره‌ی Kurd-Share</string>
+    <string name="settings_developer_title">توسعه‌دهنده</string>
+    <string name="settings_states_preview">پیش‌نمایش حالت‌های رابط</string>
+    <string name="about_title">درباره</string>
+    <string name="about_version">نسخه %1$s</string>
+    <string name="about_description">Kurd-Share فایل و برنامه را بین گوشی‌های اندروید با Wi‑Fi Direct می‌فرستد. بدون اینترنت، بدون حساب کاربری و بدون سرور.</string>
+    <string name="about_privacy_title">خصوصی از پایه</string>
+    <string name="about_privacy_text">داده‌ی تو فقط به گوشی‌ای می‌رسد که خودت برای اشتراک انتخاب می‌کنی.</string>
+    <string name="about_licenses_title">اعلامیه‌های متن‌باز</string>
+    <string name="about_licenses_text">فونت: Vazirmatn (مجوز SIL Open Font License 1.1). ساخته‌شده با Kotlin، Jetpack Compose و AndroidX (مجوز Apache 2.0).</string>
+    <string name="states_title">حالت‌های رابط</string>
+    <string name="state_loading_message">در حال بارگذاری…</string>
+    <string name="state_error_title">مشکلی پیش آمد</string>
+    <string name="state_error_message">لطفاً دوباره تلاش کن.</string>
+    <string name="states_loading_label">بارگذاری</string>
+    <string name="states_empty_label">خالی</string>
+    <string name="states_error_label">خطا</string>
+    <string name="states_retry_count">%1$d بار تلاش شد</string>
 </resources>

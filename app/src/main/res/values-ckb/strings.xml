@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Kurd-Share</string>
-    <string name="home_placeholder">ڕووکار و زمانێک هەڵبژێرە. تایبەتمەندییە سەرەکییەکان لە هەنگاوەکانی داهاتوو زیاد دەکرێن.</string>
     <string name="appearance_title">ڕواڵەتی بەرنامە</string>
     <string name="theme_title">ڕووکار</string>
     <string name="language_title">زمان</string>
@@ -18,4 +17,36 @@
     <string name="status_warn">ئاگاداری</string>
     <string name="status_error">هەڵە</string>
     <string name="status_info">زانیاری</string>
+    <string name="home_tagline">فایل و بەرنامە بەبێ ئینتەرنێت بنێرە بۆ مۆبایلە نزیکەکان.</string>
+    <string name="home_send_title">ناردن</string>
+    <string name="home_send_desc">فایل یان بەرنامە هەڵبژێرە و بینێرە بۆ مۆبایلێکی نزیک.</string>
+    <string name="home_receive_title">وەرگرتن</string>
+    <string name="home_receive_desc">فایل و بەرنامە لە مۆبایلێکی نزیکەوە وەربگرە.</string>
+    <string name="badge_coming_soon">بەم زووانە</string>
+    <string name="home_recent_title">گواستنەوە نوێیەکان</string>
+    <string name="empty_transfers_title">هێشتا هیچ گواستنەوەیەک نییە</string>
+    <string name="empty_transfers_message">ئەو فایلانەی دەینێریت یان وەریدەگریت لێرە پیشان دەدرێن.</string>
+    <string name="action_settings">ڕێکخستنەکان</string>
+    <string name="action_back">گەڕانەوە</string>
+    <string name="action_retry">دووبارە هەوڵبدەرەوە</string>
+    <string name="settings_title">ڕێکخستنەکان</string>
+    <string name="settings_more_title">زیاتر</string>
+    <string name="settings_about">دەربارەی Kurd-Share</string>
+    <string name="settings_developer_title">پەرەپێدەر</string>
+    <string name="settings_states_preview">پێشبینینی دۆخەکانی ڕووکار</string>
+    <string name="about_title">دەربارە</string>
+    <string name="about_version">وەشانی %1$s</string>
+    <string name="about_description">Kurd-Share فایل و بەرنامە لە نێوان مۆبایلەکانی ئەندرۆید بە Wi‑Fi Direct دەنێرێت. بەبێ ئینتەرنێت، بەبێ هەژمار و بەبێ سێرڤەر.</string>
+    <string name="about_privacy_title">لە بنەڕەتەوە تایبەت</string>
+    <string name="about_privacy_text">داتاکانت تەنها دەگەنە ئەو مۆبایلەی خۆت بۆ هاوبەشکردن هەڵیدەبژێریت.</string>
+    <string name="about_licenses_title">تێبینییەکانی سەرچاوە-کراوە</string>
+    <string name="about_licenses_text">فۆنت: Vazirmatn (مۆڵەتی SIL Open Font License 1.1). دروستکراوە بە Kotlin، Jetpack Compose و AndroidX (مۆڵەتی Apache 2.0).</string>
+    <string name="states_title">دۆخەکانی ڕووکار</string>
+    <string name="state_loading_message">بار دەکرێت…</string>
+    <string name="state_error_title">کێشەیەک ڕوویدا</string>
+    <string name="state_error_message">تکایە دووبارە هەوڵبدەرەوە.</string>
+    <string name="states_loading_label">بارکردن</string>
+    <string name="states_empty_label">بەتاڵ</string>
+    <string name="states_error_label">هەڵە</string>
+    <string name="states_retry_count">%1$d جار هەوڵ درا</string>
 </resources>
