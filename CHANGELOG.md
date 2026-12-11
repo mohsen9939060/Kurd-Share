@@ -2,6 +2,20 @@
 
 Format: [SemVer](https://semver.org). Newest first.
 
+## 0.5.0 - 2026-12-10
+### Added
+- Nearby phones screen (Home > Search for phones): Wi-Fi Direct discovery with live peer list and status tags.
+- `WifiDirectController` (WifiP2pManager wrapper: channel, receiver, discovery, peers, this-device name).
+- Pure, tested logic: `WifiDirectPermissions` (permission per Android version), `DiscoveryReadiness` (blocker order),
+  `PeerMapper` (dedupe, sort), error/status mapping.
+- One card per blocker: unsupported, permission (with rationale and "open app settings" after permanent denial),
+  Location off (Android 12 and older), Wi-Fi off. Re-checked automatically on resume.
+- Manifest: ACCESS_WIFI_STATE, CHANGE_WIFI_STATE, ACCESS_FINE_LOCATION (maxSdkVersion 32), NEARBY_WIFI_DEVICES (neverForLocation),
+  optional wifi.direct / location features.
+- Tests: permissions, readiness, peer mapping, and a manifest guard test.
+### Changed
+- Home has a new "Nearby phones" card. Peer names and addresses are never logged (only counts).
+
 ## 0.4.0 - 2026-12-10
 ### Added
 - Logging: `AppLog` (logcat + rotating private file, written on a background thread), `LogFileStore`, `LogFormatter`.

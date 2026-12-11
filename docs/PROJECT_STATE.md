@@ -4,8 +4,8 @@
 
 ## 1. Summary
 - Kurd-Share: send files and apps (APK) between Android phones with Wi-Fi Direct. Private, offline, personal use.
-- Current version: **0.4.0** (step 4 done) | Date: 2026-12-10
-- CI verified GREEN for 0.2.0 and 0.3.0 (Compose, AppCompat, DataStore, tests all compile and pass). Sorani text verified OK on device.
+- Current version: **0.5.0** (step 5 done) | Date: 2026-12-10
+- CI verified GREEN up to 0.4.0 (user: "everything OK"). Sorani text verified OK on device. 0.5.0 not compiled yet.
 
 ## 2. Platforms, languages, tech, repo, preferences
 - Platform: Android only. minSdk 24 (Android 7.0), target/compileSdk 35. Package `app.kurdshare`.
@@ -36,6 +36,10 @@
 - Crash: `CrashReporter` default uncaught-exception handler writes `filesDir/crash/last_crash.txt`, then defers to the previous handler.
 - Backup: JSON (`app`, `format`=1, `settings.theme`, `settings.language`) via SAF (CreateDocument / OpenDocument "*/*"), no permissions.
   Max 256 KB on read. Unknown values ignored. Language applied LAST on restore (it restarts the activity; the ViewModel survives).
+- Wi-Fi Direct: `WifiDirectController` (only alive while the discovery screen is visible: receiver + channel opened in ON_START, closed in ON_STOP).
+  Readiness (unsupported/permission/location/checking/wifi-off/ready) is a PURE function. Discovery restarts via stopPeerDiscovery -> discoverPeers (avoids BUSY).
+  Peer names/addresses are never logged. Permissions: API<=32 ACCESS_FINE_LOCATION (+ system Location switch ON), API>=33 NEARBY_WIFI_DEVICES (neverForLocation).
+  No INTERNET permission yet (add in step 6 for sockets and update ManifestPermissionsTest on purpose).
 - `org.json:json` is a TEST-only dependency (real JSON on the JVM); the app uses the Android built-in org.json.
 - Manual is GENERATED: edit `docs/manual-src/content*.py`, run `python3 docs/manual-src/build.py`.
 - `allowBackup=false`; minSdk 24.
@@ -48,19 +52,19 @@
 - `.../KurdShareApplication.kt` - starts AppLog + CrashReporter; `.../MainActivity.kt` - AppCompat host, 2 ViewModels
 - `.../core/i18n/AppLanguage.kt`; `.../core/log/` (AppLog, LogFileStore, LogFormatter, LogEntry)
 - `.../core/diagnostics/` (CrashReporter, CrashStore/CrashReportFormatter, DiagnosticsReport/DeviceInfo)
-- `.../core/backup/` (BackupCodec, BackupFileIo, BackupFileName); `.../data/settings/SettingsRepository.kt`
+- `.../core/backup/` (BackupCodec, BackupFileIo, BackupFileName); `.../core/wifidirect/` (WifiDirectPermissions, DiscoveryReadiness, PeerDevice/PeerMapper/DiscoveryError/WifiDirectState, WifiDirectController); `.../data/settings/SettingsRepository.kt`
 - `.../ui/KurdShareApp.kt` (root), `ui/navigation/` (Destination, Navigator, AppNavHost), `ui/components/`
 - `.../ui/theme/` (ColorTokens, AppPalette, ThemeId, Typography, KurdShareTheme)
 - `.../ui/home/`, `ui/settings/` (SettingsScreen, BackupScreen, AppearanceCard, ThemePreviewCard, SettingsViewModel, BackupViewModel),
-  `ui/diagnostics/DiagnosticsScreen.kt`, `ui/about/`, `ui/dev/StatesPreviewScreen.kt`
+  `ui/diagnostics/DiagnosticsScreen.kt`, `ui/discovery/` (DiscoveryScreen, DiscoveryViewModel), `ui/common/ContextExt.kt`, `ui/about/`, `ui/dev/StatesPreviewScreen.kt`
 - `res/values*/strings.xml` (en, fa, ckb), `res/font/`, `res/xml/locales_config.xml`, icon drawables
-- `app/src/test/` - StringResources, ThemeContrast, ThemeId, AppLanguage, Navigator, LogFormatter, LogFileStore, CrashStore, DiagnosticsReport, BackupCodec
+- `app/src/test/` - StringResources, ThemeContrast, ThemeId, AppLanguage, Navigator, LogFormatter, LogFileStore, CrashStore, DiagnosticsReport, BackupCodec, WifiDirectPermissions, DiscoveryReadiness, PeerMapper, ManifestPermissions
 - `docs/` - PROJECT_STATE.md, Manual.html (generated), manual-src/, licenses/; `README.md`, `CHANGELOG.md`
 
 ## 5. Steps
 - ✅ 1-A Skeleton + CI + icon (0.1.0)   ✅ 1-B Manual.html (0.1.1)   ✅ 2 Design system (0.2.0)   ✅ 3 Navigation + screens (0.3.0)
-- ✅ 4 Log + crash + diagnostics + backup/restore (0.4.0) - awaiting CI + device test
-- ⏳ 5 Permissions + device discovery (Wi-Fi Direct)
+- ✅ 4 Log + crash + diagnostics + backup/restore (0.4.0)
+- ✅ 5 Permissions + device discovery (Wi-Fi Direct) (0.5.0) - awaiting CI + TWO-PHONE device test
 - ⏳ 6 Connection + secure pairing
 - ⏳ 7 File transfer core (SAF, progress, foreground service)
 - ⏳ 8 App (APK) sending + install guide
@@ -69,26 +73,31 @@
 - ⏳ 11 (optional) hotspot fallback / browser receive
 
 ## 6. Known bugs and technical debt
-- 0.4.0 not compiled yet (syntax-checked only: 0 syntax errors). Risk spots if red: `LocalClipboardManager` (deprecated in newer
-  Compose but present), `FlowRow`, `ActivityResultContracts.OpenDocument`, org.json in tests.
+- 0.5.0 not compiled yet (syntax-checked only: 0 syntax errors). Risk spots if red: `LocalLifecycleOwner` import
+  (androidx.compose.ui.platform, deprecated in newer Compose), `IntentCompat.getParcelableExtra`, `requestDeviceInfo` (API 29),
+  `Channel.close()` (API 27 guarded), manifest `usesPermissionFlags`.
+- Wi-Fi Direct has NEVER run on a real phone. Vendor quirks (Xiaomi/Huawei/Oppo battery managers), 2-minute discovery timeout,
+  BUSY errors are handled in code but unverified.
 - Brief white window flash before a dark theme is read (AppCompat Light window theme). Polish step.
 - Per-ABI APKs identical to universal while there is no native code.
-- ckb/fa texts need native review (user said Sorani looked fine on device).
-- Home Send/Receive are non-interactive placeholders until steps 5-7.
+- ckb/fa texts need native review (Sorani looked fine on device so far).
+- Home Send/Receive are non-interactive placeholders until step 7-8.
 - Artifacts use free-plan storage (500 MB): retention 7 days.
 
 ## 7. Open questions and waiting on the user
-- ❓ CI result for 0.4.0 and the device checklist (backup/restore, diagnostics copy/share).
+- ❓ CI result for 0.5.0 and the TWO-PHONE test (models + Android versions of both phones; does the other phone appear?).
 - ⏸ Strongly recommended: create keystore (`scripts/make-keystore.sh`) + 4 Secrets so updates install over each other.
 
 ## 8. Exact next step
-Prompt for the next chat: "ok, مرحله ۵" (attach latest ZIP; mention CI + device result).
-Step 5 plan (Wi-Fi Direct discovery): permissions screen with rationale (NEARBY_WIFI_DEVICES on API 33+, ACCESS_FINE_LOCATION
-+ location services ON on API 24-32), `WifiP2pManager` wrapper (peers flow, state), discovery UI with the shared Loading/Empty/Error
-states, Wi-Fi-off / permission-denied / unsupported-device states, logging via AppLog. Needs 2 real phones to test; CI can only
-test the logic. Ask the user which two phones (Android versions) they have before writing code. Update the Manual via manual-src.
+Prompt for the next chat: "ok, مرحله ۶" (attach latest ZIP; give CI result + two-phone result + both phone models/Android versions).
+Step 6 plan (connection + secure pairing): WifiP2pManager.connect (WifiP2pConfig, WPS none), group formation + groupOwnerAddress,
+INTERNET permission (sockets), pairing code (4 digits shown on one phone, typed on the other) -> shared key (e.g. PBKDF2/HKDF)
+for an encrypted TCP channel, manual accept on the receiver, disconnect, states/errors (declined, timeout, group removed),
+logging without addresses. Pure logic (pairing code, key derivation, handshake messages) must be unit-tested. Update ManifestPermissionsTest
+(INTERNET) on purpose. Update the Manual via manual-src.
 
 ## 9. Changelog (short)
+- 0.5.0: Wi-Fi Direct discovery screen, permissions per Android version, blocker cards, manifest guard test.
 - 0.4.0: AppLog + rotating file, crash recorder, diagnostics screen (copy/share report), backup/restore JSON via SAF, tests.
 - 0.3.0: navigation, shared UI/state components, real Settings and About screens, accessibility, NavigatorTest.
 - 0.2.0: 5 themes (HSL), in-app language + RTL/LTR, Vazirmatn font, DataStore theme, new tests.

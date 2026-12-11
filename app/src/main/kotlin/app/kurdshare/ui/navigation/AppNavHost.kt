@@ -5,6 +5,8 @@ import app.kurdshare.core.i18n.AppLanguage
 import app.kurdshare.ui.about.AboutScreen
 import app.kurdshare.ui.dev.StatesPreviewScreen
 import app.kurdshare.ui.diagnostics.DiagnosticsScreen
+import app.kurdshare.ui.discovery.DiscoveryScreen
+import app.kurdshare.ui.discovery.DiscoveryViewModel
 import app.kurdshare.ui.home.HomeScreen
 import app.kurdshare.ui.settings.BackupScreen
 import app.kurdshare.ui.settings.BackupViewModel
@@ -20,10 +22,16 @@ fun AppNavHost(
     selectedLanguage: AppLanguage,
     onLanguageSelected: (AppLanguage) -> Unit,
     backupViewModel: BackupViewModel,
+    discoveryViewModel: DiscoveryViewModel,
 ) {
     when (navigator.current) {
         Destination.HOME -> HomeScreen(
             onOpenSettings = { navigator.navigate(Destination.SETTINGS) },
+            onOpenDiscovery = { navigator.navigate(Destination.DISCOVERY) },
+        )
+        Destination.DISCOVERY -> DiscoveryScreen(
+            viewModel = discoveryViewModel,
+            onBack = { navigator.back() },
         )
         Destination.SETTINGS -> SettingsScreen(
             selectedTheme = selectedTheme,

@@ -5,7 +5,7 @@ sys.path.insert(0, HERE)
 import lib, content1, content2, content3
 from lib import SECTIONS, THEMES, theme_css, theme_buttons
 
-VERSION = "0.4.0"   # bump on every step, then run: python3 docs/manual-src/build.py
+VERSION = "0.5.0"   # bump on every step, then run: python3 docs/manual-src/build.py
 font = open(os.path.join(HERE, "vazirmatn.woff2.txt")).read()
 base = open(os.path.join(HERE, "base.css"), encoding="utf-8").read()
 tail = open(os.path.join(HERE, "tail.js"), encoding="utf-8").read()
