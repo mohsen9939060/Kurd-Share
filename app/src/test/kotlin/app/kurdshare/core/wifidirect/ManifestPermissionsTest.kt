@@ -32,10 +32,11 @@ class ManifestPermissionsTest {
 
     @Test
     fun declaresExactlyTheExpectedPermissions() {
-        // Update this list on purpose when a later step needs more (for example INTERNET for sockets in step 6).
+        // Update this list on purpose when a later step needs more. INTERNET (a normal permission) is only for the
+        // TCP socket between the two phones; it is not used to reach the internet.
         val declared = elements("uses-permission").map { it.getAttributeNS(androidNs, "name").removePrefix("android.permission.") }.toSet()
         assertEquals(
-            setOf("ACCESS_WIFI_STATE", "CHANGE_WIFI_STATE", "ACCESS_FINE_LOCATION", "NEARBY_WIFI_DEVICES"),
+            setOf("INTERNET", "ACCESS_WIFI_STATE", "CHANGE_WIFI_STATE", "ACCESS_FINE_LOCATION", "NEARBY_WIFI_DEVICES"),
             declared,
         )
     }

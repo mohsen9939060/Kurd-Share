@@ -2,6 +2,19 @@
 
 Format: [SemVer](https://semver.org). Newest first.
 
+## 0.6.0 - 2026-12-10
+### Added
+- Connect + secure pairing: "Connect" button per available phone, `LinkController` (Wi-Fi Direct group, TCP socket,
+  key exchange, code confirmation), `LinkPanel` UI (7 states, 12 error messages), Back cancels a running connection.
+- `core/pairing` (pure JVM, no Android): `Hkdf` (RFC 5869), `HandshakeCrypto` (ephemeral ECDH P-256, transcript, 4-digit code,
+  per-direction keys), `SecureCodec` (AES-256-GCM, strict counters: replay/reorder/tamper rejected), `FrameIO`, `SecureChannel`,
+  `PairingProtocol` (HELLO v1, confirm/reject), `LinkState`/`LinkError`.
+- `WifiDirectController`: connect, cancelConnect, removeGroup, connection info and peer name.
+- INTERNET permission (normal, no dialog) for the TCP socket between the two phones only.
+- Tests: HKDF vectors, handshake, codec, framing, full protocol over real loopback sockets, error mapping.
+### Changed
+- ManifestPermissionsTest now expects INTERNET (on purpose). Socket errors are logged without stack traces (they can contain addresses).
+
 ## 0.5.0 - 2026-12-10
 ### Added
 - Nearby phones screen (Home > Search for phones): Wi-Fi Direct discovery with live peer list and status tags.

@@ -55,6 +55,14 @@ sealed interface DiscoveryState {
     data class Error(val error: DiscoveryError) : DiscoveryState
 }
 
+/** The Wi-Fi Direct group, once two phones are connected. [peerName] is the other phone's name when known. */
+data class P2pConnection(
+    val groupFormed: Boolean = false,
+    val isGroupOwner: Boolean = false,
+    val ownerAddress: String? = null,
+    val peerName: String? = null,
+)
+
 /** Everything the discovery screen needs from the Wi-Fi Direct layer. */
 data class WifiDirectState(
     val supported: Boolean,
@@ -63,4 +71,5 @@ data class WifiDirectState(
     val thisDeviceName: String? = null,
     val peers: List<PeerDevice> = emptyList(),
     val discovery: DiscoveryState = DiscoveryState.Idle,
+    val connection: P2pConnection = P2pConnection(),
 )

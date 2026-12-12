@@ -21,7 +21,8 @@ Kurd-Share/
 │     │  │  ├─ core/log/                          AppLog، LogFileStore (چرخشی)، LogFormatter
 │     │  │  ├─ core/diagnostics/                  CrashReporter، CrashStore، DiagnosticsReport
 │     │  │  ├─ core/backup/                       BackupCodec (JSON)، BackupFileIo (SAF)
-│     │  │  ├─ core/wifidirect/                   مجوزها، آمادگی، دستگاه‌ها، WifiDirectController
+│     │  │  ├─ core/wifidirect/                   مجوزها، آمادگی، دستگاه‌ها، WifiDirectController، LinkController
+│     │  │  ├─ core/pairing/                      HKDF، تبادل کلید، SecureCodec، FrameIO، PairingProtocol (خالص)
 │     │  │  ├─ data/settings/SettingsRepository.kt   ذخیره‌ی تم (DataStore)
 │     │  │  └─ ui/
 │     │  │     ├─ KurdShareApp.kt              ریشه: تم، نوار سیستم، زبان، ناوبری
@@ -34,7 +35,7 @@ Kurd-Share/
 │     │  │     ├─ components/                  ScreenScaffold، Cards، StateViews، UiState، Texts
 │     │  │     ├─ home/HomeScreen.kt           خانه
 │     │  │     ├─ settings/                    SettingsScreen، BackupScreen، AppearanceCard، ThemePreviewCard، ViewModelها
-│     │  │     ├─ discovery/                   DiscoveryScreen، DiscoveryViewModel
+│     │  │     ├─ discovery/                   DiscoveryScreen، LinkPanel، DiscoveryViewModel
 │     │  │     ├─ common/ContextExt.kt         ابزار کوچک مشترک
 │     │  │     ├─ diagnostics/DiagnosticsScreen.kt  عیب‌یابی و گزارش
 │     │  │     ├─ about/AboutScreen.kt         درباره
@@ -69,7 +70,7 @@ git push                         # ارسال به GitHub""") + callout("warn", 
  "<h3>کارهای پرکاربرد</h3>" + code("bash", """
 git log --oneline -10            # ده کامیت آخر را نشان می‌دهد
 git diff                         # تغییرات هنوز کامیت‌نشده را نشان می‌دهد
-git tag v0.5.0 && git push --tags   # روی نسخه‌ی فعلی برچسب می‌گذارد و می‌فرستد
+git tag v0.6.0 && git push --tags   # روی نسخه‌ی فعلی برچسب می‌گذارد و می‌فرستد
 git reset --soft HEAD~1          # آخرین کامیت (پوش‌نشده) را برمی‌گرداند و تغییرات را نگه می‌دارد
 git restore .                    # تغییرات کامیت‌نشده را دور می‌ریزد (برگشت‌ناپذیر!)""") +
  callout("bad", "<b>اگر اشتباهی keystore یا رمز را کامیت کردی:</b> حذف از ریپو کافی نیست؛ در تاریخچه می‌ماند. کلید را باطل‌شده فرض کن: کلید جدید بساز، Secretها را عوض کن و بعد تاریخچه را پاک کن (یا ریپو را از نو بساز).")))
@@ -82,8 +83,8 @@ S.append(section("roadmap", "نقشه‌ی راه و تصمیم‌ها", "مرج
   ["۲", "سیستم طراحی: ۵ تم، تعویض زبان داخل برنامه، فونت داخلی", "0.2.0", '<span class="tag ok">انجام شد</span>'],
   ["۳", "ناوبری و صفحه‌های اصلی، حالت‌های خالی/بارگذاری/خطا، دسترس‌پذیری", "0.3.0", '<span class="tag ok">انجام شد</span>'],
   ["۴", "لاگ خطا، ثبت کرش، عیب‌یابی، پشتیبان‌گیری/بازیابی", "0.4.0", '<span class="tag ok">انجام شد</span>'],
-  ["۵", "مجوزها و کشف دستگاه با Wi‑Fi Direct", "0.5.0", '<span class="tag ok">این نسخه</span>'],
-  ["۶", "اتصال و جفت‌سازی امن (کد تأیید)", "0.6.0", '<span class="tag">بعدی</span>'],
+  ["۵", "مجوزها و کشف دستگاه با Wi‑Fi Direct", "0.5.0", '<span class="tag ok">انجام شد</span>'],
+  ["۶", "اتصال و جفت‌سازی امن (مقایسه‌ی کد، کانال رمزنگاری‌شده)", "0.6.0", '<span class="tag ok">این نسخه</span>'],
   ["۷", "انتقال فایل: انتخاب با SAF، پیشرفت، سرویس پیش‌زمینه", "0.7.0", '<span class="tag">بعدی</span>'],
   ["۸", "ارسال برنامه (APK) و راهنمای نصب", "0.8.0", '<span class="tag">بعدی</span>'],
   ["۹", "صف چندفایلی، ادامه‌ی انتقال، تاریخچه", "0.9.0", '<span class="tag">بعدی</span>'],
@@ -99,8 +100,13 @@ S.append(section("roadmap", "نقشه‌ی راه و تصمیم‌ها", "مرج
   ["تعویض زبان با AppCompat (per-app locales)", "روش استاندارد؛ ذخیره‌ی انتخاب را هم خودش انجام می‌دهد و با تنظیمات اندروید ۱۳+ هماهنگ است"],
   ["تم‌ها با DataStore، زبان با AppCompat", "تم ذخیره‌ی ساده‌ی کلید-مقدار است؛ DataStore ناهمگام و امن است و در مرحله‌ی ۳ برای بقیه‌ی تنظیمات هم استفاده می‌شود"],
   ["فونت Vazirmatn (دو وزن ثابت TTF)", "همه‌ی حروف فارسی و سۆرانی را دارد؛ نسخه‌ی متغیر روی اندروید ۷ کامل پشتیبانی نمی‌شود"],
+  ["جفت‌سازی با مقایسه‌ی کد (SAS) و نه تایپ‌کردن رمز", "رمزی برای حدس‌زدن نیست و مرد میانی با تفاوت کد لو می‌رود؛ مثل مقایسه‌ی عددی Bluetooth"],
+  ["ECDH P‑256 + HKDF + AES‑256‑GCM فقط با کتابخانه‌ی استاندارد", "هیچ الگوریتمی از صفر نوشته نشد جز HKDF که با بردار تست RFC راستی‌آزمایی شده؛ بدون وابستگی خارجی"],
+  ["پروتکل خالص جدا از اندروید + اجرای تست روی JDK", "منطق رمزنگاری و پروتکل با سوکت واقعی در CI و حتی بیرون از اندروید تست می‌شود"],
+  ["مجوز INTERNET فقط برای سوکت بین دو گوشی", "مجوز عادی است؛ هیچ ارتباطی با اینترنت نداریم و تست manifest فهرست مجوزها را قفل کرده"],
+  ["اتصال فقط وقتی صفحه روی صفحه است", "ساده و امن؛ سرویس پیش‌زمینه برای انتقال‌های طولانی در مرحله‌ی ۷ می‌آید"],
   ["Wi‑Fi Direct پشت یک کنترلر جدا و منطق آمادگی خالص", "اندروید خراب‌کننده‌ترین بخش پروژه است؛ هر چه خالص باشد در CI تست می‌شود و فقط پوشش نازک روی گوشی واقعی می‌ماند"],
-  ["حداقل مجوز، با شرط نسخه", "<code>ACCESS_FINE_LOCATION</code> فقط تا API 32 و <code>NEARBY_WIFI_DEVICES</code> با <code>neverForLocation</code>؛ مجوز اینترنت تا مرحله‌ی ۶ اضافه نمی‌شود"],
+  ["حداقل مجوز، با شرط نسخه", "<code>ACCESS_FINE_LOCATION</code> فقط تا API 32 و <code>NEARBY_WIFI_DEVICES</code> با <code>neverForLocation</code>؛ مجوز اینترنت فقط از مرحله‌ی ۶ (سوکت بین دو گوشی) اضافه شد"],
   ["لاگ بدون نام و آدرس دستگاه‌ها", "حریم خصوصی؛ لاگ ممکن است کپی و فرستاده شود"],
   ["لاگ فایلی چرخشی روی گوشی، بدون کتابخانه‌ی خارجی", "ساده، بدون شبکه و تست‌پذیر؛ ۲ فایل حداکثر ۲۵۶KB. نوشتن روی نخ پس‌زمینه است تا برنامه کند نشود"],
   ["گزارش عیب‌یابی عمداً انگلیسی است", "برای چسباندن در چت با Claude؛ بقیه‌ی رابط سه‌زبانه است"],
@@ -112,6 +118,7 @@ S.append(section("roadmap", "نقشه‌ی راه و تصمیم‌ها", "مرج
 S.append(section("changelog", "تاریخچه‌ی نسخه‌ها", "مرجع", "changelog version history نسخه تغییرات",
  "قرارداد نام ZIP: <code>Kurd-Share-vX.Y.Z.zip</code> با SemVer. برای ادامه‌ی کار در چت جدید، ZIP آخر را بده؛ <code>docs/PROJECT_STATE.md</code> همه‌چیز را به Claude می‌گوید.",
  table(["نسخه", "تغییر"], [
+  ["<code>0.6.0</code>", "اتصال Wi‑Fi Direct و جفت‌سازی امن: دکمه‌ی «اتصال»، <code>LinkController</code>، مقایسه‌ی کد ۴ رقمی (ECDH P‑256 + HKDF)، کانال AES‑256‑GCM با شماره‌ی پیام، پنل اتصال با ۷ حالت و ۱۲ خطا، مجوز INTERNET برای سوکت بین دو گوشی. تست‌های رمزنگاری و پروتکل روی سوکت واقعی."],
   ["<code>0.5.0</code>", "صفحه‌ی «گوشی‌های نزدیک» با Wi‑Fi Direct: کنترلر <code>WifiDirectController</code>، مجوز هر نسخه‌ی اندروید، کارت رفع مانع (مجوز، Location، Wi‑Fi، پشتیبانی)، فهرست دستگاه‌ها با وضعیت، مجوزها و ویژگی‌ها در manifest، تست‌های مجوز/آمادگی/دستگاه‌ها/manifest."],
   ["<code>0.4.0</code>", "لاگ فایلی چرخشی (<code>AppLog</code>)، ثبت کرش (<code>CrashReporter</code>)، صفحه‌ی عیب‌یابی با کپی/اشتراک گزارش، پشتیبان‌گیری و بازیابی تم و زبان (JSON نسخه‌دار + انتخاب‌گر فایل)، کلاس <code>KurdShareApplication</code>. «پیش‌نمایش حالت‌ها» زیر عیب‌یابی رفت. تست‌های لاگ، کرش، گزارش و پشتیبان."],
   ["<code>0.3.0</code>", "ناوبری (خانه، تنظیمات، درباره، پیش‌نمایش حالت‌ها) با ناوبر قابل‌ذخیره، اجزای مشترک رابط (ScreenScaffold، کارت‌ها، حالت‌های بارگذاری/خالی/خطا)، صفحه‌ی تنظیمات واقعی، دسترس‌پذیری (heading، liveRegion، ۴۸dp)، تست ناوبر و جاینگهدارها. آیکون‌های core و BuildConfig."],

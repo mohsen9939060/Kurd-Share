@@ -8,10 +8,12 @@ import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -44,6 +46,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import app.kurdshare.R
 import app.kurdshare.core.log.AppLog
+import app.kurdshare.core.pairing.LinkState
 import app.kurdshare.core.wifidirect.DiscoveryError
 import app.kurdshare.core.wifidirect.DiscoveryReadiness
 import app.kurdshare.core.wifidirect.DiscoveryState
@@ -112,6 +115,7 @@ fun DiscoveryScreen(viewModel: DiscoveryViewModel, onBack: () -> Unit) {
     val sdk = Build.VERSION.SDK_INT
     val requiredPermissions = remember(sdk) { WifiDirectPermissions.required(sdk) }
     val state by viewModel.state.collectAsState()
+    val linkState by viewModel.linkState.collectAsState()
 
     // Bumped when the screen resumes or a permission answer arrives, so the checks below run again.
     var refreshTick by remember { mutableIntStateOf(0) }
@@ -148,6 +152,9 @@ fun DiscoveryScreen(viewModel: DiscoveryViewModel, onBack: () -> Unit) {
             viewModel.onScreenStopped()
         }
     }
+
+    // While a connection is in progress, Back cancels it instead of leaving the screen.
+    BackHandler(enabled = linkState !is LinkState.Idle) { viewModel.disconnect() }
 
     val readiness = DiscoveryReadiness.evaluate(
         supported = state.supported,
@@ -215,17 +222,32 @@ fun DiscoveryScreen(viewModel: DiscoveryViewModel, onBack: () -> Unit) {
                 buttonLabel = stringResource(R.string.wifi_open),
                 onClick = { openSettings(context, Settings.ACTION_WIFI_SETTINGS) },
             )
-            Readiness.READY -> ReadyContent(
-                state = state,
-                onSearch = viewModel::startDiscovery,
-                onStop = viewModel::stopDiscovery,
-            )
+            Readiness.READY -> if (linkState is LinkState.Idle) {
+                ReadyContent(
+                    state = state,
+                    onSearch = viewModel::startDiscovery,
+                    onStop = viewModel::stopDiscovery,
+                    onConnect = viewModel::connectTo,
+                )
+            } else {
+                LinkPanel(
+                    state = linkState,
+                    onCodeAnswer = viewModel::confirmCode,
+                    onCancel = viewModel::disconnect,
+                    onDismissError = viewModel::dismissLinkError,
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun ReadyContent(state: WifiDirectState, onSearch: () -> Unit, onStop: () -> Unit) {
+private fun ReadyContent(
+    state: WifiDirectState,
+    onSearch: () -> Unit,
+    onStop: () -> Unit,
+    onConnect: (PeerDevice) -> Unit,
+) {
     state.thisDeviceName?.let { name ->
         Text(
             text = stringResource(R.string.discovery_this_device, name),
@@ -260,7 +282,7 @@ private fun ReadyContent(state: WifiDirectState, onSearch: () -> Unit, onStop: (
         }
     } else {
         SectionTitle(stringResource(R.string.discovery_found_title))
-        state.peers.forEach { PeerRow(it) }
+        state.peers.forEach { peer -> PeerRow(peer, onConnect = { onConnect(peer) }) }
         if (searching) {
             Text(
                 text = stringResource(R.string.discovery_searching),
@@ -281,21 +303,28 @@ private fun ReadyContent(state: WifiDirectState, onSearch: () -> Unit, onStop: (
 }
 
 @Composable
-private fun PeerRow(peer: PeerDevice) {
+private fun PeerRow(peer: PeerDevice, onConnect: () -> Unit) {
     val palette = LocalAppPalette.current
-    AppCard(Modifier.semantics(mergeDescendants = true) {}) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                text = peer.name.ifEmpty { stringResource(R.string.peer_unknown_name) },
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f),
-            )
-            Tag(stringResource(peer.status.labelRes()), peer.status.color(palette))
+    AppCard {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                modifier = Modifier.semantics(mergeDescendants = true) {},
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    text = peer.name.ifEmpty { stringResource(R.string.peer_unknown_name) },
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                Tag(stringResource(peer.status.labelRes()), peer.status.color(palette))
+            }
+            if (peer.status == PeerStatus.AVAILABLE) {
+                Button(onClick = onConnect, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.peer_connect))
+                }
+            }
         }
     }
 }

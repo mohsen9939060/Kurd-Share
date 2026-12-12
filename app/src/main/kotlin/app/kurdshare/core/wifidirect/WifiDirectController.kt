@@ -6,6 +6,8 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.wifi.WifiManager
+import android.net.wifi.WpsInfo
+import android.net.wifi.p2p.WifiP2pConfig
 import android.net.wifi.p2p.WifiP2pDevice
 import android.net.wifi.p2p.WifiP2pManager
 import android.os.Build
@@ -54,6 +56,7 @@ class WifiDirectController(context: Context) {
                     }
                 }
                 WifiP2pManager.WIFI_P2P_PEERS_CHANGED_ACTION -> requestPeers()
+                WifiP2pManager.WIFI_P2P_CONNECTION_CHANGED_ACTION -> requestConnectionInfo()
                 WifiP2pManager.WIFI_P2P_DISCOVERY_CHANGED_ACTION -> {
                     val started = intent.getIntExtra(WifiP2pManager.EXTRA_DISCOVERY_STATE, -1) ==
                         WifiP2pManager.WIFI_P2P_DISCOVERY_STARTED
@@ -94,6 +97,7 @@ class WifiDirectController(context: Context) {
         val filter = IntentFilter().apply {
             addAction(WifiP2pManager.WIFI_P2P_STATE_CHANGED_ACTION)
             addAction(WifiP2pManager.WIFI_P2P_PEERS_CHANGED_ACTION)
+            addAction(WifiP2pManager.WIFI_P2P_CONNECTION_CHANGED_ACTION)
             addAction(WifiP2pManager.WIFI_P2P_DISCOVERY_CHANGED_ACTION)
             addAction(WifiP2pManager.WIFI_P2P_THIS_DEVICE_CHANGED_ACTION)
         }
@@ -125,7 +129,7 @@ class WifiDirectController(context: Context) {
             if (Build.VERSION.SDK_INT >= 27) ch.close()
         }
         channel = null
-        _state.update { it.copy(discovery = DiscoveryState.Idle, peers = emptyList()) }
+        _state.update { it.copy(discovery = DiscoveryState.Idle, peers = emptyList(), connection = P2pConnection()) }
         AppLog.i("WifiDirect", "Controller stopped")
     }
 
@@ -159,6 +163,118 @@ class WifiDirectController(context: Context) {
             // Nothing to stop without the permission.
         }
         _state.update { it.copy(discovery = DiscoveryState.Idle) }
+    }
+
+
+    /** Asks the other phone to join a group with this one. [onResult] gets null when the request was sent. */
+    fun connect(address: String, onResult: (DiscoveryError?) -> Unit) {
+        val m = manager
+        val ch = channel
+        if (m == null || ch == null) {
+            onResult(DiscoveryError.FAILED)
+            return
+        }
+        val config = WifiP2pConfig().apply {
+            deviceAddress = address
+            wps.setup = WpsInfo.PBC // push-button: the other phone confirms with its own system dialog
+        }
+        try {
+            m.connect(
+                ch,
+                config,
+                object : WifiP2pManager.ActionListener {
+                    override fun onSuccess() {
+                        AppLog.i("WifiDirect", "Connection request sent")
+                        onResult(null)
+                    }
+
+                    override fun onFailure(reason: Int) {
+                        AppLog.w("WifiDirect", "Connection request failed: code=$reason")
+                        onResult(DiscoveryError.fromCode(reason))
+                    }
+                },
+            )
+        } catch (error: SecurityException) {
+            AppLog.w("WifiDirect", "connect blocked", error)
+            onResult(DiscoveryError.PERMISSION)
+        }
+    }
+
+    /** Cancels a connection request that has not formed a group yet. */
+    fun cancelConnect() {
+        val m = manager
+        val ch = channel ?: return
+        try {
+            m?.cancelConnect(ch, null)
+        } catch (_: SecurityException) {
+            // Nothing to cancel without the permission.
+        }
+    }
+
+    /** Leaves and removes the current group (disconnects from the other phone). */
+    fun removeGroup() {
+        val m = manager
+        val ch = channel ?: return
+        try {
+            m?.removeGroup(
+                ch,
+                object : WifiP2pManager.ActionListener {
+                    override fun onSuccess() = AppLog.i("WifiDirect", "Group removed")
+                    override fun onFailure(reason: Int) = AppLog.d("WifiDirect", "removeGroup: code=$reason (no group?)")
+                },
+            )
+        } catch (_: SecurityException) {
+            // Nothing to remove without the permission.
+        }
+    }
+
+    private fun requestConnectionInfo() {
+        val m = manager
+        val ch = channel
+        if (m == null || ch == null) return
+        try {
+            m.requestConnectionInfo(ch) { info ->
+                if (info != null && info.groupFormed) {
+                    AppLog.i("WifiDirect", "Group formed (owner=${info.isGroupOwner})")
+                    _state.update {
+                        it.copy(
+                            connection = P2pConnection(
+                                groupFormed = true,
+                                isGroupOwner = info.isGroupOwner,
+                                ownerAddress = info.groupOwnerAddress?.hostAddress,
+                                peerName = it.connection.peerName,
+                            ),
+                        )
+                    }
+                    requestGroupInfo()
+                } else {
+                    if (_state.value.connection.groupFormed) AppLog.i("WifiDirect", "Group gone")
+                    _state.update { it.copy(connection = P2pConnection()) }
+                }
+            }
+        } catch (error: SecurityException) {
+            AppLog.w("WifiDirect", "requestConnectionInfo blocked", error)
+        }
+    }
+
+    /** Finds the name of the other phone in the group (the owner, or the first client). */
+    private fun requestGroupInfo() {
+        val m = manager
+        val ch = channel
+        if (m == null || ch == null) return
+        try {
+            m.requestGroupInfo(ch) { group ->
+                val other = when {
+                    group == null -> null
+                    group.isGroupOwner -> group.clientList.firstOrNull()
+                    else -> group.owner
+                }
+                val name = other?.deviceName?.ifBlank { null }
+                _state.update { it.copy(connection = it.connection.copy(peerName = name ?: it.connection.peerName)) }
+            }
+        } catch (_: SecurityException) {
+            // The name is optional.
+        }
     }
 
     private fun discover() {
