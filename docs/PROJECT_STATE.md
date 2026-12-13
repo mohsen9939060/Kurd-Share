@@ -4,7 +4,7 @@
 
 ## 1. Summary
 - Kurd-Share: send files and apps (APK) between Android phones with Wi-Fi Direct. Private, offline, personal use.
-- Current version: **0.7.0** (step 7 done) | Date: 2026-12-11
+- Current version: **0.7.1** (step 7 done + diagnostics patch) | Date: 2026-12-13
 - CI GREEN and device-tested up to 0.5.0: discovery works between Samsung Galaxy Note 20 5G (N981B) and POCO X6 Pro (arm64-v8a APK).
   (An armeabi-v7a APK once showed the permission card repeatedly on the N981B; user said to drop it, not investigated.)
   0.6.0 / 0.7.0 not compiled on CI yet. The pure parts (core/pairing, core/transfer, log, crash, permissions/readiness/peer mapping,
@@ -110,11 +110,20 @@
 - Artifacts use free-plan storage (500 MB): retention 7 days.
 
 ## 7. Open questions and waiting on the user
-- ❓ CI result for 0.6.0 and 0.7.0; two-phone result of connect + code + transfer (Galaxy Note 20 5G N981B and POCO X6 Pro).
+- 🔴 USER REPORT (0.7.0, Samsung N981B, Android 11, Persian UI, dusk theme): "phones do not connect; the other phone never shows the invitation".
+  Log (only 9 lines, log had been cleared): `Controller started/stopped` x3 within 6 s (1-2 s each), "channel disconnected by the system" 2-10 ms after each
+  stop (our own close(), cosmetic), NO "Discovery started", NO "Discovery failed", NO "Connect requested". => in that window discovery never started
+  (screen blocked by a card, or just opened/closed). Not determined which. 0.7.1 adds Readiness logging + a Nearby section in the report.
+  WAITING FOR: (1) what the Samsung screen shows (permission / Location / Wi-Fi card, searching with no phones, phone listed but no invitation),
+  (2) which phone taps Connect, (3) fresh diagnostics reports of BOTH phones after: clear log on both -> open nearby screen on both -> wait 30 s ->
+  tap Connect on one -> wait 60 s -> copy report on both. Also CI result of 0.7.x.
+  Hypotheses to check with that data (do NOT assume): Android 11 needs the Location SWITCH on and "only this time" permission resets when the app closes;
+  the receiving phone must itself be running discovery (listen state) to get the invitation (discovery stops by itself after ~2 min);
+  `stopPeerDiscovery()` immediately before `connect()` (not awaited); vendor behaviour of the invitation dialog (HyperOS on the POCO).
 - ⏸ Strongly recommended: create keystore (`scripts/make-keystore.sh`) + 4 Secrets so updates install over each other.
 
 ## 8. Exact next step
-Prompt for the next chat: "ok, مرحله ۸" (attach latest ZIP; give CI result + two-phone result of connect and file transfer, incl. speed).
+FIRST fix the connection problem above (do not start step 8 until two phones connect and transfer a file). Prompt for the next chat: "ok, مرحله ۸" (attach latest ZIP; give CI result + two-phone result of connect and file transfer, incl. speed).
 Step 8 plan (send apps/APK + install guide): ASK FIRST (max 5): (a) how to list apps: `<queries>` with the launcher intent (no QUERY_ALL_PACKAGES needed
 on Android 11+); (b) apps with split APKs (most Play apps are bundles): send only single-APK apps, or zip all splits and install with PackageInstaller sessions;
 (c) install flow on the receiver: system installer via FileProvider + ACTION_VIEW (needs "install unknown apps" permission REQUEST_INSTALL_PACKAGES,
@@ -124,6 +133,7 @@ Then: installed-apps screen (icons, names, sizes), APK extraction from `Applicat
 install guide cards, version/signature display. Update ManifestPermissionsTest on purpose. Keep pure logic JDK-testable. Update the Manual via manual-src.
 
 ## 9. Changelog (short)
+- 0.7.1: diagnostics patch: Nearby section in report, Readiness/peer-status logging, Wi-Fi Direct channel generation race fix.
 - 0.7.0: file transfer (OFFER/ACCEPT/DATA/DONE/RESULT/CANCEL, SHA-256, confirm every file), Downloads/KurdShare, NearbyHub + foreground service + notification, FileNames sanitizer, 117 JVM-run tests.
 - 0.6.0: connect + secure pairing (4-digit code comparison, ECDH P-256 + HKDF + AES-256-GCM), LinkController, LinkPanel, INTERNET permission.
 - 0.5.0: Wi-Fi Direct discovery screen, permissions per Android version, blocker cards, manifest guard test.

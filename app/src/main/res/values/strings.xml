@@ -187,4 +187,5 @@
     <string name="notif_hint_desc">Allow notifications to see the transfer while the screen is off.</string>
     <string name="notif_allow">Allow notifications</string>
     <string name="storage_denied">Storage permission is needed to save received files on this Android version.</string>
+    <string name="diag_nearby_title">Nearby phones (technical)</string>
 </resources>

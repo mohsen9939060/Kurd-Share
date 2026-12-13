@@ -2,6 +2,18 @@
 
 Format: [SemVer](https://semver.org). Newest first.
 
+## 0.7.1 - 2026-12-13
+### Fixed / Added (diagnostics patch)
+- Real-device report (Galaxy Note 20 5G, Android 11): phones did not connect; log showed the nearby screen starting/stopping 3 times in 6 s,
+  no "Discovery started" and no connect attempt. Cause not provable from that log, so the build now explains itself.
+- `NearbyDiagnostics`: a "Nearby phones" section in the diagnostics screen and report (Wi-Fi Direct supported, Wi-Fi switch, P2P state,
+  permission, Location switch, Readiness, Discovery, peers seen, group formed, link and transfer state names). Facts only.
+- `SystemChecks` shared by the screen and diagnostics; log line `Readiness: X (permission=, location=, p2p=)` on every change.
+- Logging: "Discovery requested", `Peers updated: n (AVAILABLE=a, INVITED=i, ...)` (statuses only), connection-changed broadcasts.
+- Fixed a latent race: a late "channel disconnected" callback of an OLD Wi-Fi Direct channel could null out the NEW channel (channel generation counter).
+  The misleading warning caused by our own `close()` is gone.
+- `DiagnosticsReport.build(..., sections)` + test.
+
 ## 0.7.0 - 2026-12-11
 ### Added
 - File transfer over the secure channel: `TransferSession` (OFFER / ACCEPT|DECLINE / DATA 64 KB / DONE+SHA-256 / RESULT / CANCEL),

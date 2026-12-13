@@ -56,6 +56,7 @@ import app.kurdshare.core.wifidirect.DiscoveryState
 import app.kurdshare.core.wifidirect.PeerDevice
 import app.kurdshare.core.wifidirect.PeerStatus
 import app.kurdshare.core.wifidirect.PermissionStatus
+import app.kurdshare.core.wifidirect.SystemChecks
 import app.kurdshare.core.wifidirect.Readiness
 import app.kurdshare.core.wifidirect.WifiDirectPermissions
 import app.kurdshare.core.wifidirect.WifiDirectState
@@ -96,11 +97,6 @@ private fun PeerStatus.color(palette: AppPalette): Color = when (this) {
     PeerStatus.FAILED -> palette.bad
 }
 
-private fun isLocationEnabled(context: Context): Boolean {
-    val manager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return false
-    return LocationManagerCompat.isLocationEnabled(manager)
-}
-
 private fun openSettings(context: Context, action: String, forThisApp: Boolean = false) {
     val intent = Intent(action)
     if (forThisApp) intent.data = Uri.fromParts("package", context.packageName, null)
@@ -125,12 +121,8 @@ fun DiscoveryScreen(viewModel: DiscoveryViewModel, onBack: () -> Unit) {
     var refreshTick by remember { mutableIntStateOf(0) }
     var requestedBefore by rememberSaveable { mutableStateOf(false) }
 
-    val granted = remember(refreshTick) {
-        requiredPermissions.all {
-            ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
-        }
-    }
-    val locationEnabled = remember(refreshTick) { isLocationEnabled(context) }
+    val granted = remember(refreshTick) { SystemChecks.permissionsGranted(context, sdk) }
+    val locationEnabled = remember(refreshTick) { SystemChecks.locationEnabled(context) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
@@ -188,6 +180,11 @@ fun DiscoveryScreen(viewModel: DiscoveryViewModel, onBack: () -> Unit) {
         locationEnabled = locationEnabled,
         p2pEnabled = state.p2pEnabled,
     )
+
+    // Booleans only: this line tells us exactly what blocked the search.
+    LaunchedEffect(readiness, granted, locationEnabled, state.p2pEnabled) {
+        AppLog.i("Discovery", "Readiness: $readiness (permission=$granted, location=$locationEnabled, p2p=${state.p2pEnabled})")
+    }
 
     // Search once automatically when everything is ready (not again after the user pressed Stop).
     LaunchedEffect(readiness) {

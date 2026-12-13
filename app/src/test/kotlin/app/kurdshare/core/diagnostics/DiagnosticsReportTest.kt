@@ -53,4 +53,15 @@ class DiagnosticsReportTest {
         assertFalse(text.contains("line295"))
         assertEquals(5, text.lines().count { it.startsWith("line") })
     }
+
+    @Test
+    fun extraSectionsAppearAfterTheDeviceLines() {
+        val text = DiagnosticsReport.build(
+            info, crash = null, logLines = listOf("l1"),
+            sections = listOf("Nearby phones" to listOf("Readiness: READY", "Peers seen: 2")),
+        )
+        assertTrue(text.contains("=== Nearby phones ===\nReadiness: READY\nPeers seen: 2"))
+        assertTrue("sections come before the crash part", text.indexOf("=== Nearby phones ===") < text.indexOf("=== Last crash ==="))
+        assertTrue(text.indexOf("Locale: ckb-IQ") < text.indexOf("=== Nearby phones ==="))
+    }
 }

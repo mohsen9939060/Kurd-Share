@@ -32,6 +32,9 @@ class WifiDirectController(context: Context) {
     private var channel: WifiP2pManager.Channel? = null
     private var registered = false
 
+    /** Identifies the current channel: a late "disconnected" callback of an OLD channel must not destroy the new one. */
+    private var channelGeneration = 0
+
     private val _state = MutableStateFlow(
         WifiDirectState(
             supported = manager != null &&
@@ -56,7 +59,10 @@ class WifiDirectController(context: Context) {
                     }
                 }
                 WifiP2pManager.WIFI_P2P_PEERS_CHANGED_ACTION -> requestPeers()
-                WifiP2pManager.WIFI_P2P_CONNECTION_CHANGED_ACTION -> requestConnectionInfo()
+                WifiP2pManager.WIFI_P2P_CONNECTION_CHANGED_ACTION -> {
+                    AppLog.d("WifiDirect", "Connection-changed broadcast")
+                    requestConnectionInfo()
+                }
                 WifiP2pManager.WIFI_P2P_DISCOVERY_CHANGED_ACTION -> {
                     val started = intent.getIntExtra(WifiP2pManager.EXTRA_DISCOVERY_STATE, -1) ==
                         WifiP2pManager.WIFI_P2P_DISCOVERY_STARTED
@@ -84,10 +90,15 @@ class WifiDirectController(context: Context) {
     fun start() {
         val m = manager ?: return
         if (registered || !_state.value.supported) return
+        val generation = ++channelGeneration
         channel = m.initialize(appContext, Looper.getMainLooper()) {
-            AppLog.w("WifiDirect", "Wi-Fi Direct channel was disconnected by the system")
-            channel = null
-            _state.update { it.copy(discovery = DiscoveryState.Idle, peers = emptyList()) }
+            if (generation == channelGeneration) {
+                AppLog.w("WifiDirect", "Wi-Fi Direct channel was disconnected by the system")
+                channel = null
+                _state.update { it.copy(discovery = DiscoveryState.Idle, peers = emptyList()) }
+            } else {
+                AppLog.d("WifiDirect", "An old channel finished closing")
+            }
         }
         if (channel == null) {
             AppLog.w("WifiDirect", "initialize() returned no channel: treating as unsupported")
@@ -118,6 +129,7 @@ class WifiDirectController(context: Context) {
             // Already unregistered.
         }
         registered = false
+        channelGeneration++ // callbacks of the channel we are about to close are now ignored
         val m = manager
         val ch = channel
         if (m != null && ch != null) {
@@ -281,6 +293,7 @@ class WifiDirectController(context: Context) {
         val m = manager
         val ch = channel
         if (m == null || ch == null) return
+        AppLog.i("WifiDirect", "Discovery requested")
         try {
             m.discoverPeers(
                 ch,
@@ -317,7 +330,8 @@ class WifiDirectController(context: Context) {
                 val peers = PeerMapper.map(
                     list.deviceList.map { RawPeer(it.deviceName, it.deviceAddress, it.status) },
                 )
-                AppLog.d("WifiDirect", "Peers updated: ${peers.size}")
+                val byStatus = peers.groupingBy { it.status }.eachCount().entries.joinToString { "${it.key}=${it.value}" }
+                AppLog.i("WifiDirect", "Peers updated: ${peers.size} ($byStatus)") // statuses only, never names or addresses
                 _state.update { it.copy(peers = peers) }
             }
         } catch (error: SecurityException) {

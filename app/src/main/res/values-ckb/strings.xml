@@ -182,4 +182,5 @@
     <string name="notif_hint_desc">ڕێگە بە ئاگادارکردنەوەکان بدە تا گواستنەوەکە کاتێک شاشە کوژاوەتەوە ببینیت.</string>
     <string name="notif_allow">ڕێگەپێدانی ئاگادارکردنەوە</string>
     <string name="storage_denied">لەم وەشانەی ئەندرۆیدەدا بۆ پاشەکەوتکردنی فایلە وەرگیراوەکان مۆڵەتی بیرگە پێویستە.</string>
+    <string name="diag_nearby_title">مۆبایلە نزیکەکان (تەکنیکی)</string>
 </resources>

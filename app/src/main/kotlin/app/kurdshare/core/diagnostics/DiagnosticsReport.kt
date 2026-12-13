@@ -49,10 +49,16 @@ object DiagnosticsReport {
         crash: String?,
         logLines: List<String>,
         maxLogLines: Int = DEFAULT_MAX_LOG_LINES,
+        sections: List<Pair<String, List<String>>> = emptyList(),
     ): String = buildString {
         appendLine("=== Kurd-Share diagnostics ===")
         info.toLines().forEach { appendLine(it) }
         appendLine()
+        for ((title, lines) in sections) {
+            appendLine("=== $title ===")
+            lines.forEach { appendLine(it) }
+            appendLine()
+        }
         appendLine("=== Last crash ===")
         appendLine(crash?.trimEnd() ?: "(none)")
         appendLine()

@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.kurdshare.R
+import app.kurdshare.KurdShareApplication
 import app.kurdshare.core.diagnostics.CrashReporter
 import app.kurdshare.core.diagnostics.DeviceInfo
 import app.kurdshare.core.diagnostics.DiagnosticsReport
@@ -45,6 +46,7 @@ import app.kurdshare.ui.components.NavRow
 import app.kurdshare.ui.components.ScreenScaffold
 import app.kurdshare.ui.components.SectionTitle
 import app.kurdshare.ui.components.UiState
+import app.kurdshare.nearby.NearbyDiagnostics
 import app.kurdshare.ui.components.UiStateHost
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -52,7 +54,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Everything the screen shows, read once from disk. */
-private data class DiagnosticsData(val info: DeviceInfo, val crash: String?, val logLines: List<String>)
+private data class DiagnosticsData(
+    val info: DeviceInfo,
+    val nearby: List<String>,
+    val crash: String?,
+    val logLines: List<String>,
+)
 
 /**
  * Diagnostics: device and app facts, the last crash, and the recent log, with buttons to copy or
@@ -61,6 +68,7 @@ private data class DiagnosticsData(val info: DeviceInfo, val crash: String?, val
 @Composable
 fun DiagnosticsScreen(themeKey: String, onBack: () -> Unit, onOpenStatesPreview: () -> Unit) {
     var reloadKey by rememberSaveable { mutableIntStateOf(0) }
+    val context = LocalContext.current
     var state by remember { mutableStateOf<UiState<DiagnosticsData>>(UiState.Loading) }
 
     LaunchedEffect(reloadKey) {
@@ -70,6 +78,7 @@ fun DiagnosticsScreen(themeKey: String, onBack: () -> Unit, onOpenStatesPreview:
                 withContext(Dispatchers.IO) {
                     DiagnosticsData(
                         info = DeviceInfo.collect(themeKey),
+                        nearby = NearbyDiagnostics.lines(context, (context.applicationContext as KurdShareApplication).hub),
                         crash = CrashReporter.lastCrash(),
                         logLines = AppLog.readTail(DiagnosticsReport.DEFAULT_MAX_LOG_LINES),
                     )
@@ -105,11 +114,16 @@ private fun DiagnosticsContent(data: DiagnosticsData, onChanged: () -> Unit) {
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
     var notice by remember { mutableStateOf<Int?>(null) }
-    val report = remember(data) { DiagnosticsReport.build(data.info, data.crash, data.logLines) }
+    val report = remember(data) {
+        DiagnosticsReport.build(data.info, data.crash, data.logLines, sections = listOf("Nearby phones" to data.nearby))
+    }
     val chooserTitle = stringResource(R.string.diag_share_chooser)
 
     SectionTitle(stringResource(R.string.diag_device_title))
     AppCard { MonoText(data.info.toLines().joinToString("\n")) }
+
+    SectionTitle(stringResource(R.string.diag_nearby_title))
+    AppCard { MonoText(data.nearby.joinToString("\n")) }
 
     SectionTitle(stringResource(R.string.diag_crash_title))
     AppCard {

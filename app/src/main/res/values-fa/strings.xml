@@ -182,4 +182,5 @@
     <string name="notif_hint_desc">اعلان‌ها را مجاز کن تا انتقال را وقتی صفحه خاموش است ببینی.</string>
     <string name="notif_allow">اجازه‌ی اعلان</string>
     <string name="storage_denied">در این نسخه‌ی اندروید برای ذخیره‌ی فایل‌های دریافتی مجوز حافظه لازم است.</string>
+    <string name="diag_nearby_title">گوشی‌های نزدیک (فنی)</string>
 </resources>
