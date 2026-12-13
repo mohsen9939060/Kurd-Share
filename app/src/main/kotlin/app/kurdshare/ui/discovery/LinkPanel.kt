@@ -78,9 +78,6 @@ fun LinkPanel(
                 color = LocalAppPalette.current.ok,
             )
             Hint(R.string.link_connected_hint)
-            OutlinedButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.link_disconnect))
-            }
         }
         is LinkState.Failed -> AppCard {
             ErrorState(

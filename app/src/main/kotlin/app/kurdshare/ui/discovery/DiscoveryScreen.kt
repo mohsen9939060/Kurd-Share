@@ -1,5 +1,6 @@
 package app.kurdshare.ui.discovery
 
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -47,6 +48,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import app.kurdshare.R
 import app.kurdshare.core.log.AppLog
 import app.kurdshare.core.pairing.LinkState
+import app.kurdshare.core.transfer.TransferState
+import app.kurdshare.data.files.DownloadsSinkFactory
 import app.kurdshare.core.wifidirect.DiscoveryError
 import app.kurdshare.core.wifidirect.DiscoveryReadiness
 import app.kurdshare.core.wifidirect.DiscoveryState
@@ -116,6 +119,7 @@ fun DiscoveryScreen(viewModel: DiscoveryViewModel, onBack: () -> Unit) {
     val requiredPermissions = remember(sdk) { WifiDirectPermissions.required(sdk) }
     val state by viewModel.state.collectAsState()
     val linkState by viewModel.linkState.collectAsState()
+    val transferState by viewModel.transferState.collectAsState()
 
     // Bumped when the screen resumes or a permission answer arrives, so the checks below run again.
     var refreshTick by remember { mutableIntStateOf(0) }
@@ -136,6 +140,26 @@ fun DiscoveryScreen(viewModel: DiscoveryViewModel, onBack: () -> Unit) {
         refreshTick += 1
     }
 
+    // Android 9 and older: saving into Downloads needs a permission, asked when the user accepts a file.
+    var storageDenied by remember { mutableStateOf(false) }
+    val storageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        AppLog.i("Discovery", "Storage permission answer: $granted")
+        storageDenied = !granted
+        if (granted) viewModel.acceptIncoming() else viewModel.declineIncoming()
+    }
+    // Android 13+: notification permission (the transfer works without it, only the notification stays hidden).
+    var notificationTick by remember { mutableIntStateOf(0) }
+    val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        notificationTick += 1
+    }
+    val notificationsMissing = remember(refreshTick, notificationTick) {
+        Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+    }
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) viewModel.sendFile(uri)
+    }
+
     val owner = LocalLifecycleOwner.current
     DisposableEffect(owner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -153,8 +177,9 @@ fun DiscoveryScreen(viewModel: DiscoveryViewModel, onBack: () -> Unit) {
         }
     }
 
-    // While a connection is in progress, Back cancels it instead of leaving the screen.
-    BackHandler(enabled = linkState !is LinkState.Idle) { viewModel.disconnect() }
+    // While a connection is being set up, Back cancels it. Once connected, Back just leaves the screen
+    // (the connection stays alive with its notification; "Disconnect" ends it).
+    BackHandler(enabled = linkState !is LinkState.Idle && linkState !is LinkState.Connected) { viewModel.disconnect() }
 
     val readiness = DiscoveryReadiness.evaluate(
         supported = state.supported,
@@ -236,6 +261,41 @@ fun DiscoveryScreen(viewModel: DiscoveryViewModel, onBack: () -> Unit) {
                     onCancel = viewModel::disconnect,
                     onDismissError = viewModel::dismissLinkError,
                 )
+                if (linkState is LinkState.Connected) {
+                    if (notificationsMissing && transferState is TransferState.Idle) {
+                        ActionCard(
+                            title = stringResource(R.string.notif_hint_title),
+                            description = stringResource(R.string.notif_hint_desc),
+                            buttonLabel = stringResource(R.string.notif_allow),
+                            onClick = { notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
+                        )
+                    }
+                    if (storageDenied) {
+                        Text(
+                            text = stringResource(R.string.storage_denied),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = LocalAppPalette.current.bad,
+                        )
+                    }
+                    TransferPanel(
+                        state = transferState,
+                        peerName = (linkState as LinkState.Connected).peerName,
+                        onPickFile = { filePicker.launch(arrayOf("*/*")) },
+                        onAccept = {
+                            if (DownloadsSinkFactory.hasLegacyPermission(context)) {
+                                viewModel.acceptIncoming()
+                            } else {
+                                storageLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                            }
+                        },
+                        onDecline = viewModel::declineIncoming,
+                        onCancel = viewModel::cancelTransfer,
+                        onAcknowledge = viewModel::acknowledgeTransfer,
+                    )
+                    OutlinedButton(onClick = viewModel::disconnect, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.link_disconnect))
+                    }
+                }
             }
         }
     }

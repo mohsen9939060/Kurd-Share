@@ -4,10 +4,11 @@
 
 ## 1. Summary
 - Kurd-Share: send files and apps (APK) between Android phones with Wi-Fi Direct. Private, offline, personal use.
-- Current version: **0.6.0** (step 6 done) | Date: 2026-12-10
+- Current version: **0.7.0** (step 7 done) | Date: 2026-12-11
 - CI GREEN and device-tested up to 0.5.0: discovery works between Samsung Galaxy Note 20 5G (N981B) and POCO X6 Pro (arm64-v8a APK).
   (An armeabi-v7a APK once showed the permission card repeatedly on the N981B; user said to drop it, not investigated.)
-  0.6.0 not compiled on CI yet, but the pure pairing code and its tests were RUN on a real JDK 21 here (50/50 passed).
+  0.6.0 / 0.7.0 not compiled on CI yet. The pure parts (core/pairing, core/transfer, log, crash, permissions/readiness/peer mapping,
+  manifest + string-resource tests) were RUN on a real JDK 21 here with a throwaway JUnit shim: 117 tests passed, repeated runs stable.
 
 ## 2. Platforms, languages, tech, repo, preferences
 - Platform: Android only. minSdk 24 (Android 7.0), target/compileSdk 35. Package `app.kurdshare`.
@@ -50,6 +51,15 @@
   Link lives only while the discovery screen is visible; leaving it disconnects. Back cancels a running link.
   `core/pairing` has NO Android imports on purpose, so it can be compiled and run on a plain JDK.
   INTERNET permission added (normal; only for the socket between phones). Peer names/addresses/codes/stack traces of socket errors are never logged.
+- File transfer (step 7): one transfer at a time (either direction). Messages on `SecureChannel`: OFFER(name,size,mime) -> ACCEPT|DECLINE(reason)
+  -> DATA(<=64 KB) -> DONE(sha256) -> RESULT(ok); CANCEL from either side. The receiver ALWAYS asks the user (60 s timeout = decline),
+  sanitizes the name (`FileNames`), checks free space (+50 MB reserve), writes to a pending/.part file, verifies size + SHA-256, then commits.
+  Type is guessed from the receiver's extension, not the sender's mime. Saved in Downloads/KurdShare (MediaStore API 29+, fallback Downloads;
+  API<=28 legacy file + WRITE_EXTERNAL_STORAGE asked on Accept). Stall watchdog 30 s. `core/transfer` is pure JVM (no Android, no coroutines).
+- Ownership: `NearbyHub` (Application-level, `KurdShareApplication.hub`) owns WifiDirectController + LinkController + TransferCoordinator; ViewModels/screens
+  only observe. `TransferService` (foreground, type connectedDevice, notification with progress + Disconnect) starts when activity != None and stops itself.
+  Leaving the nearby screen: cancels a link that is still being set up, keeps a Connected link (+ transfer) alive. Back inside Connected just leaves the screen.
+  Foreground service cannot be started from the background on Android 12+ (caught and logged; transfer still works while visible).
 - `org.json:json` is a TEST-only dependency (real JSON on the JVM); the app uses the Android built-in org.json.
 - Manual is GENERATED: edit `docs/manual-src/content*.py`, run `python3 docs/manual-src/build.py`.
 - `allowBackup=false`; minSdk 24.
@@ -62,11 +72,11 @@
 - `.../KurdShareApplication.kt` - starts AppLog + CrashReporter; `.../MainActivity.kt` - AppCompat host, 2 ViewModels
 - `.../core/i18n/AppLanguage.kt`; `.../core/log/` (AppLog, LogFileStore, LogFormatter, LogEntry)
 - `.../core/diagnostics/` (CrashReporter, CrashStore/CrashReportFormatter, DiagnosticsReport/DeviceInfo)
-- `.../core/backup/` (BackupCodec, BackupFileIo, BackupFileName); `.../core/wifidirect/` (WifiDirectPermissions, DiscoveryReadiness, PeerDevice/PeerMapper/DiscoveryError/WifiDirectState/P2pConnection, WifiDirectController, LinkController); `.../core/pairing/` (LinkModel, Hkdf, HandshakeCrypto, SecureCodec, FrameIO, SecureChannel, PairingProtocol); `.../data/settings/SettingsRepository.kt`
+- `.../core/backup/` (BackupCodec, BackupFileIo, BackupFileName); `.../core/wifidirect/` (WifiDirectPermissions, DiscoveryReadiness, PeerDevice/PeerMapper/DiscoveryError/WifiDirectState/P2pConnection, WifiDirectController, LinkController); `.../core/pairing/` (LinkModel, Hkdf, HandshakeCrypto, SecureCodec, FrameIO, SecureChannel, PairingProtocol); `.../core/transfer/` (TransferModel, TransferWire, FileNames, SpeedMeter, StorageSpace, NearbyActivity, TransferSession); `.../data/files/` (UriFileSource, DownloadsSinks); `.../nearby/` (NearbyHub, TransferCoordinator, TransferService, TransferNotification); `.../data/settings/SettingsRepository.kt`
 - `.../ui/KurdShareApp.kt` (root), `ui/navigation/` (Destination, Navigator, AppNavHost), `ui/components/`
 - `.../ui/theme/` (ColorTokens, AppPalette, ThemeId, Typography, KurdShareTheme)
 - `.../ui/home/`, `ui/settings/` (SettingsScreen, BackupScreen, AppearanceCard, ThemePreviewCard, SettingsViewModel, BackupViewModel),
-  `ui/diagnostics/DiagnosticsScreen.kt`, `ui/discovery/` (DiscoveryScreen, LinkPanel, DiscoveryViewModel), `ui/common/ContextExt.kt`, `ui/about/`, `ui/dev/StatesPreviewScreen.kt`
+  `ui/diagnostics/DiagnosticsScreen.kt`, `ui/discovery/` (DiscoveryScreen, LinkPanel, TransferPanel, DiscoveryViewModel), `ui/common/ContextExt.kt`, `ui/about/`, `ui/dev/StatesPreviewScreen.kt`
 - `res/values*/strings.xml` (en, fa, ckb), `res/font/`, `res/xml/locales_config.xml`, icon drawables
 - `app/src/test/` - StringResources, ThemeContrast, ThemeId, AppLanguage, Navigator, LogFormatter, LogFileStore, CrashStore, DiagnosticsReport, BackupCodec, WifiDirectPermissions, DiscoveryReadiness, PeerMapper, ManifestPermissions, Hkdf, HandshakeCrypto, SecureCodec, FrameIO, PairingProtocol, LinkErrorMapping
 - `docs/` - PROJECT_STATE.md, Manual.html (generated), manual-src/, licenses/; `README.md`, `CHANGELOG.md`
@@ -75,43 +85,46 @@
 - ✅ 1-A Skeleton + CI + icon (0.1.0)   ✅ 1-B Manual.html (0.1.1)   ✅ 2 Design system (0.2.0)   ✅ 3 Navigation + screens (0.3.0)
 - ✅ 4 Log + crash + diagnostics + backup/restore (0.4.0)
 - ✅ 5 Permissions + device discovery (Wi-Fi Direct) (0.5.0) - device-tested OK on 2 phones
-- ✅ 6 Connection + secure pairing (0.6.0) - awaiting CI + TWO-PHONE test of the connect/code flow
-- ⏳ 7 File transfer core (SAF, progress, foreground service)
+- ✅ 6 Connection + secure pairing (0.6.0) - device result NOT reported yet
+- ✅ 7 File transfer core (0.7.0) - awaiting CI + TWO-PHONE test of connect + transfer
 - ⏳ 8 App (APK) sending + install guide
 - ⏳ 9 Multi-file queue, resume, history (extend backup format with history)
 - ⏳ 10 Unit tests in CI + polish (1.0.0)
 - ⏳ 11 (optional) hotspot fallback / browser receive
 
 ## 6. Known bugs and technical debt
-- 0.6.0 Android layer not compiled yet (Kotlin syntax check: 0 syntax errors). Risk spots if red: `WifiP2pConfig().apply { wps.setup }`,
-  `requestGroupInfo`/`requestConnectionInfo` lambdas, `synchronized` + `return` in `LinkController`, `Icons`/Compose imports in LinkPanel,
-  `@Volatile ... private set`. The pure `core/pairing` code compiled and its tests passed on JDK 21 (via a throwaway JUnit shim runner).
-- The connect/invitation flow has NEVER run on real phones. Unknowns: how Samsung/Xiaomi show the invitation; whether decline is detectable
-  (it is not: shows TIMEOUT after 45 s); how fast the group forms; socket reachability on the p2p interface.
-- Link only lives while the discovery screen is visible (no background/foreground service yet) -> step 7.
-- 4-digit code: acceptable for personal use (1/10,000 accidental match by an active MITM, needs a human confirm); `ShortCode.DIGITS` can be raised.
-- armeabi-v7a APK permission-card oddity on N981B: user chose not to investigate.
+- 0.6.0 and 0.7.0 Android layers not compiled yet (Kotlin syntax check: 0 syntax errors; the pure parts compile and pass on JDK 21).
+  Risk spots if CI is red: `LinkController` (`synchronized` + `return`, `WifiP2pConfig().apply { wps.setup }`), `TransferService` (`ServiceCompat`),
+  `TransferNotification` (`NotificationChannelCompat`, `setForegroundServiceBehavior`), `DownloadsSinks` (`MediaStore`, `@RequiresApi`),
+  `TransferPanel`/`DiscoveryScreen` (`LinearProgressIndicator(progress = {})`, launchers), `LocalLifecycleOwner` import, manifest `usesPermissionFlags`.
+- The connect/invitation flow (0.6.0) and the whole transfer path (0.7.0) have NEVER run on real phones. Unknowns: invitation UX on Samsung/Xiaomi,
+  decline is not detectable (TIMEOUT after 45 s), TCP over the p2p interface, MediaStore insert on vendor ROMs, foreground-service start rules,
+  notification channel behaviour, real throughput (a 200 MB+ file is in the test checklist), Doze/battery managers with the screen off.
+- No resume of interrupted transfers, one file at a time (step 9). No transfer history yet (step 9).
+- `TransferService` cannot be started from the background (Android 12+); a link formed while the app is in the background has no notification.
+- 4-digit pairing code (see step 6 notes); `ShortCode.DIGITS` can be raised.
 - Brief white window flash before a dark theme is read (AppCompat Light window theme). Polish step.
-- Per-ABI APKs: may differ (Compose graphics-path has a native lib) - previous claim "identical" was unverified.
+- Per-ABI APKs may differ (Compose graphics-path native lib). The armeabi-v7a oddity on the N981B was not investigated (user's choice).
 - ckb/fa texts need native review (Sorani looked fine on device so far).
-- Home Send/Receive are non-interactive placeholders until steps 7-8.
+- Home Send/Receive cards are still non-interactive placeholders (the real entry is "Nearby phones").
 - Artifacts use free-plan storage (500 MB): retention 7 days.
 
 ## 7. Open questions and waiting on the user
-- ❓ CI result for 0.6.0 and the TWO-PHONE connect test (invitation shown? codes equal? "Securely connected" on both?).
+- ❓ CI result for 0.6.0 and 0.7.0; two-phone result of connect + code + transfer (Galaxy Note 20 5G N981B and POCO X6 Pro).
 - ⏸ Strongly recommended: create keystore (`scripts/make-keystore.sh`) + 4 Secrets so updates install over each other.
 
 ## 8. Exact next step
-Prompt for the next chat: "ok, مرحله ۷" (attach latest ZIP; give CI result + two-phone connect result).
-Step 7 plan (file transfer core): QUESTIONS FIRST (max 5): where to save received files (MediaStore Downloads/Kurd-Share on API 29+, legacy on
-24-28), multiple files at once now or step 9, size limits, verification (SHA-256 per file), auto-accept or ask. Then: message protocol on
-`SecureChannel` (OFFER name/size, ACCEPT/DECLINE, DATA chunks ~64 KB, DONE + hash), SAF picker (OpenDocument multiple) on the sender,
-receiver prompt, progress (bytes, speed, ETA), cancel, a FOREGROUND SERVICE (notification, type connectedDevice/dataSync, Android 14 rules)
-so transfers survive the screen being off (this also changes the "link only while screen visible" rule), pure testable transfer logic
-(chunking, hashing, state machine) run on the JDK like step 6. Update ManifestPermissionsTest on purpose (FOREGROUND_SERVICE...,
-POST_NOTIFICATIONS API 33+, legacy WRITE_EXTERNAL_STORAGE maxSdk 28 if chosen). Update the Manual via manual-src.
+Prompt for the next chat: "ok, مرحله ۸" (attach latest ZIP; give CI result + two-phone result of connect and file transfer, incl. speed).
+Step 8 plan (send apps/APK + install guide): ASK FIRST (max 5): (a) how to list apps: `<queries>` with the launcher intent (no QUERY_ALL_PACKAGES needed
+on Android 11+); (b) apps with split APKs (most Play apps are bundles): send only single-APK apps, or zip all splits and install with PackageInstaller sessions;
+(c) install flow on the receiver: system installer via FileProvider + ACTION_VIEW (needs "install unknown apps" permission REQUEST_INSTALL_PACKAGES,
+per-app toggle on Android 8+) vs PackageInstaller session; (d) whether to show app size/version/signature info and warn about re-sharing paid/licensed apps.
+Then: installed-apps screen (icons, names, sizes), APK extraction from `ApplicationInfo.sourceDir` (+ `splitSourceDirs`), reuse `TransferSession`
+(add a message/field for "this is an app package": name + package + versionCode), receiver saves into Downloads/KurdShare and offers "Install",
+install guide cards, version/signature display. Update ManifestPermissionsTest on purpose. Keep pure logic JDK-testable. Update the Manual via manual-src.
 
 ## 9. Changelog (short)
+- 0.7.0: file transfer (OFFER/ACCEPT/DATA/DONE/RESULT/CANCEL, SHA-256, confirm every file), Downloads/KurdShare, NearbyHub + foreground service + notification, FileNames sanitizer, 117 JVM-run tests.
 - 0.6.0: connect + secure pairing (4-digit code comparison, ECDH P-256 + HKDF + AES-256-GCM), LinkController, LinkPanel, INTERNET permission.
 - 0.5.0: Wi-Fi Direct discovery screen, permissions per Android version, blocker cards, manifest guard test.
 - 0.4.0: AppLog + rotating file, crash recorder, diagnostics screen (copy/share report), backup/restore JSON via SAF, tests.

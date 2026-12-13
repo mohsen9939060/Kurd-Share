@@ -2,6 +2,24 @@
 
 Format: [SemVer](https://semver.org). Newest first.
 
+## 0.7.0 - 2026-12-11
+### Added
+- File transfer over the secure channel: `TransferSession` (OFFER / ACCEPT|DECLINE / DATA 64 KB / DONE+SHA-256 / RESULT / CANCEL),
+  one transfer at a time in either direction, receiver confirms every file (60 s timeout = decline), cancel from both sides,
+  speed and ETA (`SpeedMeter`), stall watchdog (30 s), decline reasons (busy, no space, storage).
+- Safety: sender-controlled file names are sanitized (`FileNames`), type guessed from the receiver's own extension reading,
+  free-space check with a 50 MB reserve, partial/corrupt files are discarded (MediaStore pending item / hidden `.part` file).
+- Android IO: `UriFileSource` (system file picker), `DownloadsSinkFactory` -> `MediaStoreSink` (Android 10+, no permission, Downloads/KurdShare with
+  fallback to Downloads) and `LegacyDownloadsSink` (Android 9 and older, WRITE_EXTERNAL_STORAGE asked when accepting).
+- `NearbyHub` (process-wide owner of Wi-Fi Direct, link and transfers), `TransferCoordinator`, foreground service `TransferService`
+  (type connectedDevice) with ongoing notification (progress, Disconnect action), notification permission card (Android 13+).
+- UI: `TransferPanel` (send, incoming offer, progress, result, errors), Disconnect button; Back leaves the screen but keeps a connected link.
+- Tests: `TransferSessionTest` (24 scenarios over real sockets), file names, wire format, speed, progress, activity summary, storage space.
+### Changed
+- The link/transfer state moved from the ViewModel to `NearbyHub`; leaving the screen while still setting up a connection cancels it.
+- After pairing the socket has no read timeout (keep-alive on). Manifest: FOREGROUND_SERVICE(+CONNECTED_DEVICE), POST_NOTIFICATIONS,
+  WRITE_EXTERNAL_STORAGE (maxSdk 28), TransferService.
+
 ## 0.6.0 - 2026-12-10
 ### Added
 - Connect + secure pairing: "Connect" button per available phone, `LinkController` (Wi-Fi Direct group, TCP socket,

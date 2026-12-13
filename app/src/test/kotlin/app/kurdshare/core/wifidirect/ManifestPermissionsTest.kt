@@ -33,10 +33,14 @@ class ManifestPermissionsTest {
     @Test
     fun declaresExactlyTheExpectedPermissions() {
         // Update this list on purpose when a later step needs more. INTERNET (a normal permission) is only for the
-        // TCP socket between the two phones; it is not used to reach the internet.
+        // TCP socket between the two phones; it is not used to reach the internet. The foreground-service and notification
+        // permissions keep a transfer alive with the screen off; the storage one is only for Android 9 and older.
         val declared = elements("uses-permission").map { it.getAttributeNS(androidNs, "name").removePrefix("android.permission.") }.toSet()
         assertEquals(
-            setOf("INTERNET", "ACCESS_WIFI_STATE", "CHANGE_WIFI_STATE", "ACCESS_FINE_LOCATION", "NEARBY_WIFI_DEVICES"),
+            setOf(
+                "INTERNET", "ACCESS_WIFI_STATE", "CHANGE_WIFI_STATE", "ACCESS_FINE_LOCATION", "NEARBY_WIFI_DEVICES",
+                "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_CONNECTED_DEVICE", "POST_NOTIFICATIONS", "WRITE_EXTERNAL_STORAGE",
+            ),
             declared,
         )
     }
@@ -44,6 +48,18 @@ class ManifestPermissionsTest {
     @Test
     fun locationPermissionStopsAtAndroid12() {
         assertEquals("32", permission("ACCESS_FINE_LOCATION")!!.getAttributeNS(androidNs, "maxSdkVersion"))
+    }
+
+    @Test
+    fun legacyStoragePermissionStopsAtAndroid9() {
+        assertEquals("28", permission("WRITE_EXTERNAL_STORAGE")!!.getAttributeNS(androidNs, "maxSdkVersion"))
+    }
+
+    @Test
+    fun transferServiceIsPrivateAndTypedForConnectedDevices() {
+        val service = elements("service").first { it.getAttributeNS(androidNs, "name").endsWith("TransferService") }
+        assertEquals("false", service.getAttributeNS(androidNs, "exported"))
+        assertEquals("connectedDevice", service.getAttributeNS(androidNs, "foregroundServiceType"))
     }
 
     @Test

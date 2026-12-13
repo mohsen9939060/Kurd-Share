@@ -163,13 +163,18 @@ class LinkController(
                 onClose = peerSocket,
             ) { code -> askUser(id, code) }
             when (outcome) {
-                is PairingOutcome.Success -> synchronized(lock) {
-                    if (id == attempt) {
-                        channel = outcome.channel
-                        _state.value = LinkState.Connected(displayName())
-                        AppLog.i("Link", "Securely connected")
-                    } else {
-                        outcome.channel.close()
+                is PairingOutcome.Success -> {
+                    // Idle time between transfers is normal: no read timeout from now on, but detect dead peers.
+                    peerSocket.soTimeout = 0
+                    peerSocket.keepAlive = true
+                    synchronized(lock) {
+                        if (id == attempt) {
+                            channel = outcome.channel
+                            _state.value = LinkState.Connected(displayName())
+                            AppLog.i("Link", "Securely connected")
+                        } else {
+                            outcome.channel.close()
+                        }
                     }
                 }
                 is PairingOutcome.Failure -> {

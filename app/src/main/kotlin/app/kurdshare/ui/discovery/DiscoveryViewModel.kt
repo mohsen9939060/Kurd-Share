@@ -1,50 +1,43 @@
 package app.kurdshare.ui.discovery
 
 import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewModelScope
+import app.kurdshare.KurdShareApplication
 import app.kurdshare.core.pairing.LinkState
-import app.kurdshare.core.wifidirect.LinkController
+import app.kurdshare.core.transfer.TransferState
 import app.kurdshare.core.wifidirect.PeerDevice
-import app.kurdshare.core.wifidirect.WifiDirectController
 import app.kurdshare.core.wifidirect.WifiDirectState
+import app.kurdshare.nearby.NearbyHub
 import kotlinx.coroutines.flow.StateFlow
 
-/**
- * Connects the nearby-phones screen to the Wi-Fi Direct layer and the pairing flow.
- * Everything runs only while the screen is visible: leaving it ends the connection (a background
- * service for long transfers comes with file transfer in a later step).
- */
-class DiscoveryViewModel(private val controller: WifiDirectController) : ViewModel() {
-    private val link = LinkController(controller, viewModelScope)
+/** Thin view of [NearbyHub] for the nearby-phones screen. The real work lives in the hub, which outlives the screen. */
+class DiscoveryViewModel(private val hub: NearbyHub) : ViewModel() {
+    val state: StateFlow<WifiDirectState> = hub.wifi.state
+    val linkState: StateFlow<LinkState> = hub.link.state
+    val transferState: StateFlow<TransferState> = hub.transfers.state
 
-    val state: StateFlow<WifiDirectState> = controller.state
-    val linkState: StateFlow<LinkState> = link.state
+    fun onScreenStarted() = hub.setDiscoveryVisible(true)
+    fun onScreenStopped() = hub.setDiscoveryVisible(false)
 
-    fun onScreenStarted() = controller.start()
+    fun startDiscovery() = hub.wifi.startDiscovery()
+    fun stopDiscovery() = hub.wifi.stopDiscovery()
 
-    fun onScreenStopped() {
-        link.disconnect()
-        controller.stop()
-    }
+    fun connectTo(peer: PeerDevice) = hub.link.connect(peer)
+    fun confirmCode(matches: Boolean) = hub.link.confirmCode(matches)
+    fun disconnect() = hub.disconnect()
+    fun dismissLinkError() = hub.link.dismiss()
 
-    fun startDiscovery() = controller.startDiscovery()
-    fun stopDiscovery() = controller.stopDiscovery()
-
-    fun connectTo(peer: PeerDevice) = link.connect(peer)
-    fun confirmCode(matches: Boolean) = link.confirmCode(matches)
-    fun disconnect() = link.disconnect()
-    fun dismissLinkError() = link.dismiss()
-
-    override fun onCleared() {
-        link.disconnect()
-        controller.stop()
-    }
+    fun sendFile(uri: Uri) = hub.transfers.sendFile(uri)
+    fun acceptIncoming() = hub.transfers.acceptIncoming()
+    fun declineIncoming() = hub.transfers.declineIncoming()
+    fun cancelTransfer() = hub.transfers.cancel()
+    fun acknowledgeTransfer() = hub.transfers.acknowledge()
 
     class Factory(private val context: Context) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            DiscoveryViewModel(WifiDirectController(context.applicationContext)) as T
+            DiscoveryViewModel((context.applicationContext as KurdShareApplication).hub) as T
     }
 }

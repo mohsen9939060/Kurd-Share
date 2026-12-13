@@ -8,6 +8,14 @@
 
     <!-- Normal permission (no dialog): needed to open the TCP socket between the two phones. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Keeps a connection / transfer alive while the screen is off (foreground service + notification). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Android 9 and older need this to save into the public Downloads folder. Newer versions use MediaStore. -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <!-- Android 12 and older need Location permission for Wi-Fi Direct discovery. -->
@@ -36,6 +44,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".nearby.TransferService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
 
         <!-- Lets AppCompat remember the chosen language on Android 12 and older. -->
         <service
