@@ -186,9 +186,11 @@ fun DiscoveryScreen(viewModel: DiscoveryViewModel, onBack: () -> Unit) {
         AppLog.i("Discovery", "Readiness: $readiness (permission=$granted, location=$locationEnabled, p2p=${state.p2pEnabled})")
     }
 
-    // Search once automatically when everything is ready (not again after the user pressed Stop).
-    LaunchedEffect(readiness) {
-        if (readiness == Readiness.READY && state.discovery is DiscoveryState.Idle) viewModel.startDiscovery()
+    // Search automatically when everything is ready, and again whenever a connection attempt has ended
+    // (the list of phones may have been cleared). Not again after the user pressed Stop.
+    val linkIdle = linkState is LinkState.Idle
+    LaunchedEffect(readiness, linkIdle) {
+        if (readiness == Readiness.READY && linkIdle && state.discovery is DiscoveryState.Idle) viewModel.startDiscovery()
     }
 
     ScreenScaffold(title = stringResource(R.string.discovery_title), onBack = onBack) {

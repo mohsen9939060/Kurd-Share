@@ -76,3 +76,14 @@ sealed interface SinkResult {
 fun interface SinkFactory {
     fun create(offer: Offer): SinkResult
 }
+
+/** Stable names for logs and reports (class names are scrambled in release builds). Never includes file names. */
+fun TransferState.label(): String = when (this) {
+    TransferState.Idle -> "Idle"
+    is TransferState.Offering -> "Offering"
+    is TransferState.IncomingOffer -> "IncomingOffer"
+    is TransferState.Sending -> "Sending"
+    is TransferState.Receiving -> "Receiving"
+    is TransferState.Completed -> "Completed($direction)"
+    is TransferState.Failed -> "Failed($error)"
+}

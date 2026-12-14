@@ -29,3 +29,14 @@ sealed interface LinkState {
     data class Connected(val peerName: String) : LinkState
     data class Failed(val error: LinkError) : LinkState
 }
+
+/** Stable names for logs and reports (class names are scrambled in release builds). Never includes names or codes. */
+fun LinkState.label(): String = when (this) {
+    LinkState.Idle -> "Idle"
+    is LinkState.Connecting -> "Connecting"
+    is LinkState.Securing -> "Securing"
+    is LinkState.AwaitingConfirmation -> "AwaitingConfirmation"
+    is LinkState.WaitingForPeer -> "WaitingForPeer"
+    is LinkState.Connected -> "Connected"
+    is LinkState.Failed -> "Failed($error)"
+}

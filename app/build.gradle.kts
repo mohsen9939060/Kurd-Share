@@ -18,9 +18,9 @@ android {
         applicationId = "app.kurdshare"
         minSdk = 24
         targetSdk = 35
-        // versionCode = major * 10000 + minor * 100 + patch  (0.7.1 -> 701)
-        versionCode = 701
-        versionName = "0.7.1"
+        // versionCode = major * 10000 + minor * 100 + patch  (0.7.2 -> 702)
+        versionCode = 702
+        versionName = "0.7.2"
     }
 
     signingConfigs {

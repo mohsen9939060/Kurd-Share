@@ -83,12 +83,30 @@ class LinkController(
             _state.value = LinkState.Connecting(peer.name)
         }
         AppLog.i("Link", "Connect requested")
-        p2p.stopDiscovery()
-        p2p.connect(peer.address) { error -> if (error != null) fail(id, error.toLinkError()) }
+        // Do NOT stop the search first: stopping it empties Android's list of peers and connect() then fails at once
+        // with ERROR (seen on real phones). Android stops the search itself when the connection starts.
+        requestConnection(id, peer.address, attemptsLeft = 2)
         timeoutJob = scope.launch {
             delay(CONNECT_TIMEOUT_MS)
             synchronized(lock) { if (attempt != id || _state.value !is LinkState.Connecting) return@launch }
             fail(id, LinkError.TIMEOUT)
+        }
+    }
+
+    private fun requestConnection(id: Int, address: String, attemptsLeft: Int) {
+        p2p.connect(address) { error ->
+            if (error == null) return@connect
+            val transient = error == DiscoveryError.FAILED || error == DiscoveryError.BUSY
+            if (transient && attemptsLeft > 1) {
+                AppLog.w("Link", "Connect request failed ($error), trying once more")
+                scope.launch {
+                    delay(RETRY_DELAY_MS)
+                    val stillConnecting = synchronized(lock) { attempt == id && _state.value is LinkState.Connecting }
+                    if (stillConnecting) requestConnection(id, address, attemptsLeft - 1)
+                }
+            } else {
+                fail(id, error.toLinkError())
+            }
         }
     }
 
@@ -301,5 +319,6 @@ class LinkController(
         const val DECISION_TIMEOUT_MS = 60_000L
         const val READ_TIMEOUT_MS = 90_000
         const val CLOSE_GRACE_MS = 300L
+        const val RETRY_DELAY_MS = 800L
     }
 }

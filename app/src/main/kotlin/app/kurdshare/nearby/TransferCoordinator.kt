@@ -9,6 +9,7 @@ import app.kurdshare.core.transfer.Offer
 import app.kurdshare.core.transfer.TransferError
 import app.kurdshare.core.transfer.TransferSession
 import app.kurdshare.core.transfer.TransferState
+import app.kurdshare.core.transfer.label
 import app.kurdshare.core.wifidirect.LinkController
 import app.kurdshare.data.files.DownloadsSinkFactory
 import app.kurdshare.data.files.UriFileSource
@@ -106,10 +107,7 @@ class TransferCoordinator(
     }
 
     private fun logTransition(state: TransferState) {
-        val kind = when (state) {
-            is TransferState.Failed -> "Failed(${state.error})"
-            else -> state.javaClass.simpleName
-        }
+        val kind = state.label()
         if (kind == lastLoggedKind) return // progress updates are not logged
         lastLoggedKind = kind
         AppLog.i("Transfer", "State: $kind")

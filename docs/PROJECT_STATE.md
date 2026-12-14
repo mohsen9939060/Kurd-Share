@@ -4,7 +4,7 @@
 
 ## 1. Summary
 - Kurd-Share: send files and apps (APK) between Android phones with Wi-Fi Direct. Private, offline, personal use.
-- Current version: **0.7.1** (step 7 done + diagnostics patch) | Date: 2026-12-13
+- Current version: **0.7.2** (step 7 done + connection fix) | Date: 2026-12-13
 - CI GREEN and device-tested up to 0.5.0: discovery works between Samsung Galaxy Note 20 5G (N981B) and POCO X6 Pro (arm64-v8a APK).
   (An armeabi-v7a APK once showed the permission card repeatedly on the N981B; user said to drop it, not investigated.)
   0.6.0 / 0.7.0 not compiled on CI yet. The pure parts (core/pairing, core/transfer, log, crash, permissions/readiness/peer mapping,
@@ -39,6 +39,9 @@
 - Crash: `CrashReporter` default uncaught-exception handler writes `filesDir/crash/last_crash.txt`, then defers to the previous handler.
 - Backup: JSON (`app`, `format`=1, `settings.theme`, `settings.language`) via SAF (CreateDocument / OpenDocument "*/*"), no permissions.
   Max 256 KB on read. Unknown values ignored. Language applied LAST on restore (it restarts the activity; the ViewModel survives).
+- RULE LEARNED FROM REAL PHONES: never call stopPeerDiscovery()/stopDiscovery() before connect(): it clears Android's peer list and connect() fails at once with ERROR.
+  Android stops discovery itself on connect. After a link attempt ends, discovery restarts automatically (DiscoveryScreen effect keyed on readiness + link idle).
+- R8 scrambles class names: never log `javaClass.simpleName` of our own classes; use the `label()` functions (LinkState.label, TransferState.label).
 - Wi-Fi Direct: `WifiDirectController` (only alive while the discovery screen is visible: receiver + channel opened in ON_START, closed in ON_STOP).
   Readiness (unsupported/permission/location/checking/wifi-off/ready) is a PURE function. Discovery restarts via stopPeerDiscovery -> discoverPeers (avoids BUSY).
   Peer names/addresses are never logged. Permissions: API<=32 ACCESS_FINE_LOCATION (+ system Location switch ON), API>=33 NEARBY_WIFI_DEVICES (neverForLocation).
@@ -110,16 +113,13 @@
 - Artifacts use free-plan storage (500 MB): retention 7 days.
 
 ## 7. Open questions and waiting on the user
-- 🔴 USER REPORT (0.7.0, Samsung N981B, Android 11, Persian UI, dusk theme): "phones do not connect; the other phone never shows the invitation".
-  Log (only 9 lines, log had been cleared): `Controller started/stopped` x3 within 6 s (1-2 s each), "channel disconnected by the system" 2-10 ms after each
-  stop (our own close(), cosmetic), NO "Discovery started", NO "Discovery failed", NO "Connect requested". => in that window discovery never started
-  (screen blocked by a card, or just opened/closed). Not determined which. 0.7.1 adds Readiness logging + a Nearby section in the report.
-  WAITING FOR: (1) what the Samsung screen shows (permission / Location / Wi-Fi card, searching with no phones, phone listed but no invitation),
-  (2) which phone taps Connect, (3) fresh diagnostics reports of BOTH phones after: clear log on both -> open nearby screen on both -> wait 30 s ->
-  tap Connect on one -> wait 60 s -> copy report on both. Also CI result of 0.7.x.
-  Hypotheses to check with that data (do NOT assume): Android 11 needs the Location SWITCH on and "only this time" permission resets when the app closes;
-  the receiving phone must itself be running discovery (listen state) to get the invitation (discovery stops by itself after ~2 min);
-  `stopPeerDiscovery()` immediately before `connect()` (not awaited); vendor behaviour of the invitation dialog (HyperOS on the POCO).
+- 🟠 CONNECTION BUG (found from the user's 0.7.1 reports of BOTH phones, Samsung N981B Android 11 + Xiaomi 2311DRK48G Android 16): discovery works,
+  but Connect failed at once with `code=0` and the peer list was emptied. Root cause (strong evidence, not yet confirmed on a phone): we called
+  `stopPeerDiscovery()` before `connect()`; that clears Android's peer list and connect() then fails with ERROR. FIXED in 0.7.2.
+  WAITING FOR: two-phone test of 0.7.2 - does the invitation now appear on the other phone, do both show the same 4-digit code, "Securely connected",
+  then a file transfer (small + big, speed). If connect still fails send both diagnostics reports again (log shows `Connect requested`,
+  `Connection request sent`, then `Peers updated: n (INVITED=1 ...)` if the invitation went out).
+- ❓ CI result of 0.7.x. (The user's APKs already built, so CI compiled 0.7.1 - treat 0.7.0/0.7.1 Android layer as compiling; 0.7.2 not yet.)
 - ⏸ Strongly recommended: create keystore (`scripts/make-keystore.sh`) + 4 Secrets so updates install over each other.
 
 ## 8. Exact next step
@@ -133,6 +133,7 @@ Then: installed-apps screen (icons, names, sizes), APK extraction from `Applicat
 install guide cards, version/signature display. Update ManifestPermissionsTest on purpose. Keep pure logic JDK-testable. Update the Manual via manual-src.
 
 ## 9. Changelog (short)
+- 0.7.2: FIX connect (do not stop discovery before connect; found from real-device logs), retry once, auto re-search, stable state labels.
 - 0.7.1: diagnostics patch: Nearby section in report, Readiness/peer-status logging, Wi-Fi Direct channel generation race fix.
 - 0.7.0: file transfer (OFFER/ACCEPT/DATA/DONE/RESULT/CANCEL, SHA-256, confirm every file), Downloads/KurdShare, NearbyHub + foreground service + notification, FileNames sanitizer, 117 JVM-run tests.
 - 0.6.0: connect + secure pairing (4-digit code comparison, ECDH P-256 + HKDF + AES-256-GCM), LinkController, LinkPanel, INTERNET permission.

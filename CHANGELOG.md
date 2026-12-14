@@ -2,6 +2,17 @@
 
 Format: [SemVer](https://semver.org). Newest first.
 
+## 0.7.2 - 2026-12-13
+### Fixed
+- **Connect never worked (0.6.0 - 0.7.1).** Real-device reports from BOTH phones (Samsung N981B Android 11, Xiaomi Android 16): discovery fine
+  (`Peers updated: 1 (AVAILABLE=1)`), then `Connect requested` -> `Connection request failed: code=0` within 14-34 ms and the peer list emptied
+  (`Peers updated: 0`). Cause: `LinkController.connect()` called `stopDiscovery()` right before `connect()`; stopping discovery clears Android's peer
+  list, so `connect()` could not find the target and answered ERROR immediately. `connect()` now runs WITHOUT stopping discovery (Android stops it itself).
+- One automatic retry (after 0.8 s) for transient connect failures (ERROR / BUSY).
+- After a connection attempt ends (failed, cancelled, disconnected) discovery restarts automatically, so the list is not left empty.
+- R8 scrambled class names in logs/reports (`Link: l`): link/transfer states now use stable labels (`LinkState.label()`, `TransferState.label()`), without names or codes.
+- Test: `StateLabelsTest` (124 JVM-run tests pass).
+
 ## 0.7.1 - 2026-12-13
 ### Fixed / Added (diagnostics patch)
 - Real-device report (Galaxy Note 20 5G, Android 11): phones did not connect; log showed the nearby screen starting/stopping 3 times in 6 s,

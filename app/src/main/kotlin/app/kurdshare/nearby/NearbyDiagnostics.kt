@@ -2,6 +2,8 @@ package app.kurdshare.nearby
 
 import android.content.Context
 import android.os.Build
+import app.kurdshare.core.pairing.label
+import app.kurdshare.core.transfer.label
 import app.kurdshare.core.wifidirect.DiscoveryReadiness
 import app.kurdshare.core.wifidirect.DiscoveryState
 import app.kurdshare.core.wifidirect.SystemChecks
@@ -32,8 +34,8 @@ object NearbyDiagnostics {
             "Discovery: $discovery",
             "Peers seen: ${wifi.peers.size}",
             "Group formed: ${wifi.connection.groupFormed}",
-            "Link: ${hub.link.state.value.javaClass.simpleName}",
-            "Transfer: ${hub.transfers.state.value.javaClass.simpleName}",
+            "Link: ${hub.link.state.value.label()}",
+            "Transfer: ${hub.transfers.state.value.label()}",
         )
     }
 }
