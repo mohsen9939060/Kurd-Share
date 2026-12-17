@@ -2,6 +2,22 @@
 
 Format: [SemVer](https://semver.org). Newest first.
 
+## 0.8.0 - 2026-12-17
+### Added
+- Send installed apps: `AppCatalog` (user-installed apps with a launcher icon, no system apps; via `<queries>`, no QUERY_ALL_PACKAGES),
+  `AppPickerScreen` (icons, version, size, search, confirmation with a licensing reminder), `AppBundler` (base APK + ALL splits packed into one
+  `.kurdapp`: an uncompressed zip with `kurdshare-app.properties` first), staged in cache and deleted after the transfer / on disconnect / at app start.
+- Receive and install: `ReceivedAppPanel` (name, version, size, package, new/update/same/older, CPU warning, "unverified" note, Install button),
+  `AppInstaller` (PackageInstaller session, MODE_FULL_INSTALL, user confirmation always required), `InstallResultReceiver`, `InstallCoordinator`
+  (state, 90 s result timeout), "install unknown apps" permission card, 8 install failure messages.
+- `core/appbundle` (pure JVM): `BundleManifest`, `ManifestCodec` (Properties, strict validation), `AppBundle` (write/read, every entry declared, exact sizes,
+  no extras/missing/duplicates, manifest first), `Compatibility` (ABI from split names, version advice), `InstallFailure` mapping.
+- `FileSink.location()` and `TransferState.Completed.savedUri` (where the received file is) for the installer.
+- Manifest: REQUEST_INSTALL_PACKAGES, `<queries>` launcher intent, private `InstallResultReceiver`. ManifestPermissionsTest updated on purpose.
+- Tests: `AppBundleTest` (incl. hostile zips), `CompatibilityTest`, `AppBundleTransferTest` (a bundle through the real encrypted transfer). 146 + 21 JVM-run tests pass.
+### Notes
+- 0.7.2 verified on two real phones (connect, invitation, code, file transfer, good speed). 0.8.0 is NOT yet run on a phone.
+
 ## 0.7.2 - 2026-12-13
 ### Fixed
 - **Connect never worked (0.6.0 - 0.7.1).** Real-device reports from BOTH phones (Samsung N981B Android 11, Xiaomi Android 16): discovery fine

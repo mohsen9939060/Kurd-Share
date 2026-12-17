@@ -95,6 +95,8 @@ class MemorySink(private val failWriteAfter: Long = -1) : FileSink {
         return "saved.bin"
     }
 
+    override fun location(): String? = if (committed) "mem://saved.bin" else null
+
     override fun abort() {
         aborted = true
     }

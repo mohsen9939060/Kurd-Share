@@ -16,6 +16,8 @@
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
+    <!-- Lets the user install an app received from another phone (Android still asks for confirmation). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <!-- Android 12 and older need Location permission for Wi-Fi Direct discovery. -->
@@ -26,6 +28,14 @@
     <uses-permission
         android:name="android.permission.NEARBY_WIFI_DEVICES"
         android:usesPermissionFlags="neverForLocation" />
+
+    <!-- Android 11+ hides other apps unless asked: this makes the apps that have a launcher icon visible (no QUERY_ALL_PACKAGES). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
 
     <application
         android:name=".KurdShareApplication"
@@ -49,6 +59,10 @@
             android:name=".nearby.TransferService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
+
+        <receiver
+            android:name=".data.apps.InstallResultReceiver"
+            android:exported="false" />
 
         <!-- Lets AppCompat remember the chosen language on Android 12 and older. -->
         <service

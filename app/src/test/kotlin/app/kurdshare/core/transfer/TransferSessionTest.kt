@@ -28,6 +28,7 @@ class TransferSessionTest {
             assertEquals(Direction.SENDING, (sent as TransferState.Completed).direction)
             assertEquals(Direction.RECEIVING, (received as TransferState.Completed).direction)
             assertEquals("saved.bin", received.savedName)
+            assertEquals("the saved location is reported to the UI", "mem://saved.bin", received.savedUri)
             assertEquals(data.size.toLong(), received.size)
             assertTrue(sink.committed)
             assertFalse(sink.aborted)

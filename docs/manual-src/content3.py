@@ -24,7 +24,9 @@ Kurd-Share/
 │     │  │  ├─ core/wifidirect/                   مجوزها، آمادگی، دستگاه‌ها، WifiDirectController، LinkController
 │     │  │  ├─ core/pairing/                      HKDF، تبادل کلید، SecureCodec، FrameIO، PairingProtocol (خالص)
 │     │  │  ├─ core/transfer/                     پیام‌ها، نام فایل، سرعت، TransferSession (خالص)
+│     │  │  ├─ core/appbundle/                    فرمت .kurdapp، اعتبارسنجی، سازگاری (خالص)
 │     │  │  ├─ data/files/                        انتخاب فایل (Uri) و ذخیره در Downloads
+│     │  │  ├─ data/apps/                         فهرست برنامه‌ها، بسته‌ساز، نصب‌کننده، گیرنده‌ی نتیجه
 │     │  │  ├─ nearby/                            NearbyHub، TransferCoordinator، سرویس و اعلان
 │     │  │  ├─ data/settings/SettingsRepository.kt   ذخیره‌ی تم (DataStore)
 │     │  │  └─ ui/
@@ -38,7 +40,8 @@ Kurd-Share/
 │     │  │     ├─ components/                  ScreenScaffold، Cards، StateViews، UiState، Texts
 │     │  │     ├─ home/HomeScreen.kt           خانه
 │     │  │     ├─ settings/                    SettingsScreen، BackupScreen، AppearanceCard، ThemePreviewCard، ViewModelها
-│     │  │     ├─ discovery/                   DiscoveryScreen، LinkPanel، TransferPanel، ViewModel
+│     │  │     ├─ discovery/                   DiscoveryScreen، LinkPanel، TransferPanel، ReceivedAppPanel، ViewModel
+│     │  │     ├─ apps/AppPickerScreen.kt      انتخاب برنامه برای ارسال
 │     │  │     ├─ common/ContextExt.kt         ابزار کوچک مشترک
 │     │  │     ├─ diagnostics/DiagnosticsScreen.kt  عیب‌یابی و گزارش
 │     │  │     ├─ about/AboutScreen.kt         درباره
@@ -73,7 +76,7 @@ git push                         # ارسال به GitHub""") + callout("warn", 
  "<h3>کارهای پرکاربرد</h3>" + code("bash", """
 git log --oneline -10            # ده کامیت آخر را نشان می‌دهد
 git diff                         # تغییرات هنوز کامیت‌نشده را نشان می‌دهد
-git tag v0.7.2 && git push --tags   # روی نسخه‌ی فعلی برچسب می‌گذارد و می‌فرستد
+git tag v0.8.0 && git push --tags   # روی نسخه‌ی فعلی برچسب می‌گذارد و می‌فرستد
 git reset --soft HEAD~1          # آخرین کامیت (پوش‌نشده) را برمی‌گرداند و تغییرات را نگه می‌دارد
 git restore .                    # تغییرات کامیت‌نشده را دور می‌ریزد (برگشت‌ناپذیر!)""") +
  callout("bad", "<b>اگر اشتباهی keystore یا رمز را کامیت کردی:</b> حذف از ریپو کافی نیست؛ در تاریخچه می‌ماند. کلید را باطل‌شده فرض کن: کلید جدید بساز، Secretها را عوض کن و بعد تاریخچه را پاک کن (یا ریپو را از نو بساز).")))
@@ -88,8 +91,8 @@ S.append(section("roadmap", "نقشه‌ی راه و تصمیم‌ها", "مرج
   ["۴", "لاگ خطا، ثبت کرش، عیب‌یابی، پشتیبان‌گیری/بازیابی", "0.4.0", '<span class="tag ok">انجام شد</span>'],
   ["۵", "مجوزها و کشف دستگاه با Wi‑Fi Direct", "0.5.0", '<span class="tag ok">انجام شد</span>'],
   ["۶", "اتصال و جفت‌سازی امن (مقایسه‌ی کد، کانال رمزنگاری‌شده)", "0.6.0", '<span class="tag ok">انجام شد</span>'],
-  ["۷", "انتقال فایل: انتخاب با SAF، تأیید گیرنده، هش، پیشرفت، سرویس پیش‌زمینه", "0.7.0", '<span class="tag ok">این نسخه</span>'],
-  ["۸", "ارسال برنامه (APK) و راهنمای نصب", "0.8.0", '<span class="tag">بعدی</span>'],
+  ["۷", "انتقال فایل: انتخاب با SAF، تأیید گیرنده، هش، پیشرفت، سرویس پیش‌زمینه", "0.7.0", '<span class="tag ok">انجام شد (تأییدشده روی گوشی)</span>'],
+  ["۸", "ارسال برنامه (APK، چندقسمتی) و نصب با PackageInstaller", "0.8.0", '<span class="tag ok">این نسخه</span>'],
   ["۹", "صف چندفایلی، ادامه‌ی انتقال، تاریخچه", "0.9.0", '<span class="tag">بعدی</span>'],
   ["۱۰", "تست‌های بیشتر در CI و پولیش نهایی", "1.0.0", '<span class="tag">بعدی</span>'],
   ["۱۱", "(اختیاری) حالت جایگزین هات‌اسپات یا دریافت با مرورگر", "1.1.0", '<span class="tag warn">اختیاری</span>'],
@@ -103,6 +106,9 @@ S.append(section("roadmap", "نقشه‌ی راه و تصمیم‌ها", "مرج
   ["تعویض زبان با AppCompat (per-app locales)", "روش استاندارد؛ ذخیره‌ی انتخاب را هم خودش انجام می‌دهد و با تنظیمات اندروید ۱۳+ هماهنگ است"],
   ["تم‌ها با DataStore، زبان با AppCompat", "تم ذخیره‌ی ساده‌ی کلید-مقدار است؛ DataStore ناهمگام و امن است و در مرحله‌ی ۳ برای بقیه‌ی تنظیمات هم استفاده می‌شود"],
   ["فونت Vazirmatn (دو وزن ثابت TTF)", "همه‌ی حروف فارسی و سۆرانی را دارد؛ نسخه‌ی متغیر روی اندروید ۷ کامل پشتیبانی نمی‌شود"],
+  ["برنامه‌ی چندقسمتی در یک زیپ .kurdapp و نصب با PackageInstaller", "بیشتر برنامه‌های Play چند APK دارند؛ زیپ، موتور انتقال مرحله‌ی ۷ را بدون تغییر پروتکل به کار می‌گیرد و فایل توضیح داخلش قابل اعتبارسنجی است"],
+  ["همه‌ی ورودی‌های بسته باید اعلام و دقیق باشند", "بسته از فرستنده است و غیرقابل اعتماد؛ هیچ نامی مسیر فایل نمی‌شود"],
+  ["فهرست برنامه‌ها با queries (لانچر) و بدون QUERY_ALL_PACKAGES", "کمترین دسترسی؛ تست manifest آن را قفل کرده"],
   ["اتصال و انتقال در یک «مرکز» سطح برنامه (NearbyHub) و سرویس پیش‌زمینه", "تا اتصال با بسته‌شدن صفحه یا خاموش‌شدن نمایشگر نمیرد؛ صفحه‌ها فقط نمایشگرند"],
   ["هر انتقال یک فایل، گیرنده هر بار تأیید می‌کند", "ساده و امن؛ صف و چندفایلی در مرحله‌ی ۹"],
   ["SHA‑256 کل فایل + اندازه، و نوشتن موقت (pending/.part)", "فایل ناقص یا خراب هرگز دیده نمی‌شود"],
@@ -126,6 +132,7 @@ S.append(section("roadmap", "نقشه‌ی راه و تصمیم‌ها", "مرج
 S.append(section("changelog", "تاریخچه‌ی نسخه‌ها", "مرجع", "changelog version history نسخه تغییرات",
  "قرارداد نام ZIP: <code>Kurd-Share-vX.Y.Z.zip</code> با SemVer. برای ادامه‌ی کار در چت جدید، ZIP آخر را بده؛ <code>docs/PROJECT_STATE.md</code> همه‌چیز را به Claude می‌گوید.",
  table(["نسخه", "تغییر"], [
+  ["<code>0.8.0</code>", "ارسال و نصب برنامه: <code>AppCatalog</code> (فهرست)، <code>AppBundler</code> (بسته‌بندی همه‌ی بخش‌ها در .kurdapp)، <code>AppBundle</code> (فرمت و اعتبارسنجی)، <code>AppInstaller</code> (PackageInstaller)، <code>InstallResultReceiver</code>، <code>InstallCoordinator</code>؛ انتخاب برنامه، کارت برنامه‌ی دریافتی و دکمه‌ی نصب؛ مجوز REQUEST_INSTALL_PACKAGES و queries."],
   ["<code>0.7.2</code>", "رفع باگ اتصال: قبل از <code>connect()</code> دیگر جست‌وجو متوقف نمی‌شود (فهرست دستگاه‌ها را پاک می‌کرد و اتصال فوراً با ERROR رد می‌شد)؛ یک تلاش مجدد برای خطای گذرا؛ جست‌وجوی خودکار بعد از پایان اتصال؛ نام ثابت وضعیت‌ها در لاگ و گزارش (R8)."],
   ["<code>0.7.1</code>", "وصله‌ی عیب‌یابی: بخش «Nearby phones» در گزارش، لاگ Readiness و وضعیت دستگاه‌های پیداشده، اصلاح رقابت بسته‌شدن کانال Wi‑Fi Direct، حذف پیام ساختگی «channel disconnected»."],
   ["<code>0.7.0</code>", "ارسال و دریافت فایل: <code>TransferSession</code> (OFFER/ACCEPT/DATA/DONE/RESULT/CANCEL روی کانال رمزنگاری‌شده، ۶۴ کیلوبایت، SHA‑256)، تأیید گیرنده، پیشرفت با سرعت و زمان، لغو از هر دو طرف، ذخیره در Downloads/KurdShare، پاک‌سازی نام فایل، سرویس پیش‌زمینه با اعلان، <code>NearbyHub</code>. مجوزهای سرویس پیش‌زمینه، اعلان و (فقط تا اندروید ۹) حافظه."],

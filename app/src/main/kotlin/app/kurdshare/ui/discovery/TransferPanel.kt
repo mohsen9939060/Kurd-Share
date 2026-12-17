@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.kurdshare.R
+import app.kurdshare.core.appbundle.BundleFormat
 import app.kurdshare.core.transfer.Direction
 import app.kurdshare.core.transfer.Progress
 import app.kurdshare.core.transfer.TransferError
@@ -30,10 +31,11 @@ import app.kurdshare.ui.components.StatusBanner
 import app.kurdshare.ui.theme.LocalAppPalette
 
 @StringRes
-private fun TransferError.messageRes(): Int = when (this) {
+private fun TransferError.messageRes(direction: Direction?): Int = when (this) {
     TransferError.DECLINED -> R.string.transfer_err_declined
     TransferError.BUSY -> R.string.transfer_err_busy
-    TransferError.NO_SPACE -> R.string.transfer_err_no_space
+    TransferError.NO_SPACE ->
+        if (direction == Direction.SENDING) R.string.transfer_err_no_space_prepare else R.string.transfer_err_no_space
     TransferError.STORAGE -> R.string.transfer_err_storage
     TransferError.CANCELLED_BY_ME -> R.string.transfer_err_cancelled_me
     TransferError.CANCELLED_BY_PEER -> R.string.transfer_err_cancelled_peer
@@ -48,18 +50,28 @@ private fun TransferError.messageRes(): Int = when (this) {
 @Composable
 fun TransferPanel(
     state: TransferState,
+    preparing: Boolean,
     peerName: String,
     onPickFile: () -> Unit,
+    onPickApp: () -> Unit,
     onAccept: () -> Unit,
     onDecline: () -> Unit,
     onCancel: () -> Unit,
     onAcknowledge: () -> Unit,
+    receivedApp: @Composable (uri: String) -> Unit,
 ) {
     val peer = peerName.ifEmpty { stringResource(R.string.link_unknown_peer) }
     val palette = LocalAppPalette.current
     when (state) {
-        TransferState.Idle -> Button(onClick = onPickFile, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.transfer_send_button))
+        TransferState.Idle -> if (preparing) {
+            AppCard { LoadingState(message = stringResource(R.string.transfer_preparing_app)) }
+        } else {
+            Button(onClick = onPickFile, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.transfer_send_button))
+            }
+            OutlinedButton(onClick = onPickApp, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.transfer_send_app))
+            }
         }
         is TransferState.Offering -> {
             AppCard { LoadingState(message = stringResource(R.string.transfer_offering, peer, state.name)) }
@@ -67,9 +79,14 @@ fun TransferPanel(
         }
         is TransferState.IncomingOffer -> {
             val size = Formatter.formatShortFileSize(LocalContext.current, state.offer.size)
+            val isApp = BundleFormat.isBundleName(state.offer.name)
             ActionCard(
                 title = stringResource(R.string.transfer_incoming_title),
-                description = stringResource(R.string.transfer_incoming_desc, peer, state.offer.name, size),
+                description = if (isApp) {
+                    stringResource(R.string.transfer_incoming_app_desc, peer, state.offer.name.substringBeforeLast('.'), size)
+                } else {
+                    stringResource(R.string.transfer_incoming_desc, peer, state.offer.name, size)
+                },
                 buttonLabel = stringResource(R.string.transfer_accept),
                 onClick = onAccept,
             )
@@ -92,6 +109,10 @@ fun TransferPanel(
                 stringResource(R.string.transfer_done_received, state.savedName ?: state.name)
             }
             StatusBanner(text = text, color = palette.ok)
+            val savedUri = state.savedUri
+            if (state.direction == Direction.RECEIVING && savedUri != null && BundleFormat.isBundleName(state.savedName ?: state.name)) {
+                receivedApp(savedUri)
+            }
             Button(onClick = onAcknowledge, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.transfer_ok))
             }
@@ -100,7 +121,7 @@ fun TransferPanel(
             ErrorState(
                 onRetry = onAcknowledge,
                 title = stringResource(R.string.transfer_failed_title),
-                message = stringResource(state.error.messageRes()),
+                message = stringResource(state.error.messageRes(state.direction)),
             )
         }
     }

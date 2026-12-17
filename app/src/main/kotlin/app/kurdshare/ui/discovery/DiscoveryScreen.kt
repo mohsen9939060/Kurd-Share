@@ -97,6 +97,14 @@ private fun PeerStatus.color(palette: AppPalette): Color = when (this) {
     PeerStatus.FAILED -> palette.bad
 }
 
+private fun openIntent(context: Context, intent: Intent) {
+    try {
+        context.startActivity(intent)
+    } catch (error: ActivityNotFoundException) {
+        AppLog.w("Discovery", "No screen can handle this settings request", error)
+    }
+}
+
 private fun openSettings(context: Context, action: String, forThisApp: Boolean = false) {
     val intent = Intent(action)
     if (forThisApp) intent.data = Uri.fromParts("package", context.packageName, null)
@@ -109,13 +117,15 @@ private fun openSettings(context: Context, action: String, forThisApp: Boolean =
 
 /** Finds nearby phones. Shows one card for whatever blocks the search (support, permission, Location, Wi-Fi). */
 @Composable
-fun DiscoveryScreen(viewModel: DiscoveryViewModel, onBack: () -> Unit) {
+fun DiscoveryScreen(viewModel: DiscoveryViewModel, onBack: () -> Unit, onOpenAppPicker: () -> Unit) {
     val context = LocalContext.current
     val sdk = Build.VERSION.SDK_INT
     val requiredPermissions = remember(sdk) { WifiDirectPermissions.required(sdk) }
     val state by viewModel.state.collectAsState()
     val linkState by viewModel.linkState.collectAsState()
     val transferState by viewModel.transferState.collectAsState()
+    val preparingApp by viewModel.preparingApp.collectAsState()
+    val installState by viewModel.installState.collectAsState()
 
     // Bumped when the screen resumes or a permission answer arrives, so the checks below run again.
     var refreshTick by remember { mutableIntStateOf(0) }
@@ -278,8 +288,10 @@ fun DiscoveryScreen(viewModel: DiscoveryViewModel, onBack: () -> Unit) {
                     }
                     TransferPanel(
                         state = transferState,
+                        preparing = preparingApp,
                         peerName = (linkState as LinkState.Connected).peerName,
                         onPickFile = { filePicker.launch(arrayOf("*/*")) },
+                        onPickApp = onOpenAppPicker,
                         onAccept = {
                             if (DownloadsSinkFactory.hasLegacyPermission(context)) {
                                 viewModel.acceptIncoming()
@@ -290,6 +302,17 @@ fun DiscoveryScreen(viewModel: DiscoveryViewModel, onBack: () -> Unit) {
                         onDecline = viewModel::declineIncoming,
                         onCancel = viewModel::cancelTransfer,
                         onAcknowledge = viewModel::acknowledgeTransfer,
+                        receivedApp = { uri ->
+                            ReceivedAppPanel(
+                                uri = uri,
+                                installState = installState,
+                                inspect = viewModel::inspectBundle,
+                                canInstall = viewModel::canInstallApps,
+                                onInstall = { viewModel.installBundle(uri) },
+                                onOpenSettings = { openIntent(context, viewModel.unknownSourcesSettingsIntent()) },
+                                onResetInstall = viewModel::resetInstall,
+                            )
+                        },
                     )
                     OutlinedButton(onClick = viewModel::disconnect, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.link_disconnect))

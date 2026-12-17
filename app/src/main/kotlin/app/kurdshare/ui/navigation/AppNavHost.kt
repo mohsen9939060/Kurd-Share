@@ -3,6 +3,7 @@ package app.kurdshare.ui.navigation
 import androidx.compose.runtime.Composable
 import app.kurdshare.core.i18n.AppLanguage
 import app.kurdshare.ui.about.AboutScreen
+import app.kurdshare.ui.apps.AppPickerScreen
 import app.kurdshare.ui.dev.StatesPreviewScreen
 import app.kurdshare.ui.diagnostics.DiagnosticsScreen
 import app.kurdshare.ui.discovery.DiscoveryScreen
@@ -32,6 +33,14 @@ fun AppNavHost(
         Destination.DISCOVERY -> DiscoveryScreen(
             viewModel = discoveryViewModel,
             onBack = { navigator.back() },
+            onOpenAppPicker = { navigator.navigate(Destination.APP_PICKER) },
+        )
+        Destination.APP_PICKER -> AppPickerScreen(
+            onBack = { navigator.back() },
+            onPick = { packageName ->
+                discoveryViewModel.sendApp(packageName)
+                navigator.back()
+            },
         )
         Destination.SETTINGS -> SettingsScreen(
             selectedTheme = selectedTheme,

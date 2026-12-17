@@ -11,6 +11,10 @@ import app.kurdshare.core.transfer.TransferSession
 import app.kurdshare.core.transfer.TransferState
 import app.kurdshare.core.transfer.label
 import app.kurdshare.core.wifidirect.LinkController
+import app.kurdshare.data.apps.AppBundler
+import app.kurdshare.data.apps.StageError
+import app.kurdshare.data.apps.StageResult
+import app.kurdshare.data.apps.StagedApp
 import app.kurdshare.data.files.DownloadsSinkFactory
 import app.kurdshare.data.files.UriFileSource
 import kotlinx.coroutines.CoroutineScope
@@ -35,6 +39,11 @@ class TransferCoordinator(
     private val _state = MutableStateFlow<TransferState>(TransferState.Idle)
     val state: StateFlow<TransferState> = _state.asStateFlow()
 
+    /** True while an app is being packed into a bundle (can take a while for big apps). */
+    private val _preparingApp = MutableStateFlow(false)
+    val preparingApp: StateFlow<Boolean> = _preparingApp.asStateFlow()
+
+    @Volatile private var staged: StagedApp? = null
     @Volatile private var session: TransferSession? = null
     @Volatile private var pending: TransferSession.OfferDecision? = null
     @Volatile private var lastLoggedKind: String? = null
@@ -55,6 +64,7 @@ class TransferCoordinator(
             object : TransferSession.Listener {
                 override fun onState(state: TransferState) {
                     logTransition(state)
+                    if (state is TransferState.Completed || state is TransferState.Failed) discardStaged()
                     _state.value = state
                 }
 
@@ -67,6 +77,7 @@ class TransferCoordinator(
     }
 
     private fun close() {
+        discardStaged()
         session?.close()
         session = null
         pending = null
@@ -84,6 +95,38 @@ class TransferCoordinator(
             }
             if (session?.send(source) != true) AppLog.w("Transfer", "Send ignored: another transfer is running")
         }
+    }
+
+    /** The user picked an app: pack it (base APK + all splits) and send it as one file. */
+    fun sendApp(packageName: String) {
+        scope.launch(Dispatchers.IO) {
+            val current = session
+            if (current == null || _state.value !is TransferState.Idle || _preparingApp.value) {
+                AppLog.w("Transfer", "Send app ignored: not idle")
+                return@launch
+            }
+            _preparingApp.value = true
+            val result = try {
+                AppBundler.stage(context, packageName)
+            } finally {
+                _preparingApp.value = false
+            }
+            when (result) {
+                is StageResult.Staged -> {
+                    staged = result.source
+                    if (!current.send(result.source)) discardStaged()
+                }
+                is StageResult.Failed -> {
+                    val error = if (result.error == StageError.NO_SPACE) TransferError.NO_SPACE else TransferError.SOURCE_UNREADABLE
+                    _state.value = TransferState.Failed(error, Direction.SENDING, null)
+                }
+            }
+        }
+    }
+
+    private fun discardStaged() {
+        staged?.file?.delete()
+        staged = null
     }
 
     fun acceptIncoming() {

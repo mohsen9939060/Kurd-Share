@@ -46,7 +46,14 @@ sealed interface TransferState {
     data class Sending(val progress: Progress) : TransferState
     data class Receiving(val progress: Progress) : TransferState
     /** [savedName] is the final file name on the receiving phone (null when sending). */
-    data class Completed(val direction: Direction, val name: String, val size: Long, val savedName: String?) : TransferState
+    data class Completed(
+        val direction: Direction,
+        val name: String,
+        val size: Long,
+        val savedName: String?,
+        /** Where the received file lives (a content/file URI as text), when the sink knows. */
+        val savedUri: String? = null,
+    ) : TransferState
     data class Failed(val error: TransferError, val direction: Direction?, val name: String?) : TransferState
 }
 
@@ -65,6 +72,9 @@ interface FileSink {
     fun commit(): String?
     /** Throws the partial file away. Safe to call more than once. */
     fun abort()
+
+    /** Where the committed file can be read again (a URI as text), or null when unknown. */
+    fun location(): String? = null
 }
 
 sealed interface SinkResult {

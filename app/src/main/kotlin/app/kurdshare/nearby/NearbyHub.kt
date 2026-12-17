@@ -8,6 +8,7 @@ import app.kurdshare.core.pairing.LinkState
 import app.kurdshare.core.transfer.NearbyActivity
 import app.kurdshare.core.transfer.nearbyActivity
 import app.kurdshare.core.wifidirect.LinkController
+import app.kurdshare.data.apps.AppBundler
 import app.kurdshare.core.wifidirect.WifiDirectController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +33,7 @@ class NearbyHub(private val context: Context) {
     val wifi = WifiDirectController(context)
     val link = LinkController(wifi, scope)
     val transfers = TransferCoordinator(context, link, scope)
+    val installs = InstallCoordinator(context, scope)
 
     /** What is going on right now, as one value (drives the notification and the service). */
     val activity: StateFlow<NearbyActivity> =
@@ -41,6 +43,7 @@ class NearbyHub(private val context: Context) {
     @Volatile private var discoveryVisible = false
 
     init {
+        scope.launch(Dispatchers.IO) { AppBundler.clear(context) } // bundles left over from a previous run
         scope.launch {
             activity.map { it !is NearbyActivity.None }.distinctUntilChanged().collect { active ->
                 if (active) startService() else if (!discoveryVisible) wifi.stop()

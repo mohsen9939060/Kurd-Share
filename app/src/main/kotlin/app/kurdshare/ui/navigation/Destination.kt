@@ -4,6 +4,7 @@ package app.kurdshare.ui.navigation
 enum class Destination {
     HOME,
     DISCOVERY,
+    APP_PICKER,
     SETTINGS,
     ABOUT,
     BACKUP,

@@ -35,11 +35,13 @@ class ManifestPermissionsTest {
         // Update this list on purpose when a later step needs more. INTERNET (a normal permission) is only for the
         // TCP socket between the two phones; it is not used to reach the internet. The foreground-service and notification
         // permissions keep a transfer alive with the screen off; the storage one is only for Android 9 and older.
+        // REQUEST_INSTALL_PACKAGES lets the user install an app received from another phone (Android still confirms).
         val declared = elements("uses-permission").map { it.getAttributeNS(androidNs, "name").removePrefix("android.permission.") }.toSet()
         assertEquals(
             setOf(
                 "INTERNET", "ACCESS_WIFI_STATE", "CHANGE_WIFI_STATE", "ACCESS_FINE_LOCATION", "NEARBY_WIFI_DEVICES",
                 "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_CONNECTED_DEVICE", "POST_NOTIFICATIONS", "WRITE_EXTERNAL_STORAGE",
+                "REQUEST_INSTALL_PACKAGES",
             ),
             declared,
         )
@@ -60,6 +62,22 @@ class ManifestPermissionsTest {
         val service = elements("service").first { it.getAttributeNS(androidNs, "name").endsWith("TransferService") }
         assertEquals("false", service.getAttributeNS(androidNs, "exported"))
         assertEquals("connectedDevice", service.getAttributeNS(androidNs, "foregroundServiceType"))
+    }
+
+    @Test
+    fun appListingUsesQueriesNotTheBroadPermission() {
+        assertTrue("QUERY_ALL_PACKAGES must not be used", permission("QUERY_ALL_PACKAGES") == null)
+        val launcherQuery = elements("queries").flatMap { queries ->
+            val intents = queries.getElementsByTagName("category")
+            (0 until intents.length).map { (intents.item(it) as Element).getAttributeNS(androidNs, "name") }
+        }
+        assertTrue(launcherQuery.contains("android.intent.category.LAUNCHER"))
+    }
+
+    @Test
+    fun installResultReceiverIsPrivate() {
+        val receiver = elements("receiver").first { it.getAttributeNS(androidNs, "name").endsWith("InstallResultReceiver") }
+        assertEquals("false", receiver.getAttributeNS(androidNs, "exported"))
     }
 
     @Test

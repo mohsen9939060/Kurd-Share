@@ -111,6 +111,8 @@ class MediaStoreSink(context: Context, private val offer: Offer) : FileSink {
         }
     }
 
+    override fun location(): String? = uri?.toString()
+
     override fun abort() {
         val target = uri ?: return
         uri = null
@@ -126,6 +128,7 @@ class MediaStoreSink(context: Context, private val offer: Offer) : FileSink {
 class LegacyDownloadsSink(private val context: Context, private val offer: Offer) : FileSink {
     private var directory: File? = null
     private var part: File? = null
+    private var finalFile: File? = null
 
     override fun open(): OutputStream {
         val downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
@@ -148,9 +151,12 @@ class LegacyDownloadsSink(private val context: Context, private val offer: Offer
             throw IOException("Cannot save the file")
         }
         part = null
+        this.finalFile = finalFile
         MediaScannerConnection.scanFile(context, arrayOf(finalFile.path), arrayOf(guessMime(finalName)), null)
         return finalName
     }
+
+    override fun location(): String? = finalFile?.let { Uri.fromFile(it).toString() }
 
     override fun abort() {
         part?.delete()

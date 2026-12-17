@@ -9,6 +9,8 @@ import app.kurdshare.core.pairing.LinkState
 import app.kurdshare.core.transfer.TransferState
 import app.kurdshare.core.wifidirect.PeerDevice
 import app.kurdshare.core.wifidirect.WifiDirectState
+import app.kurdshare.data.apps.BundleInfo
+import app.kurdshare.nearby.InstallState
 import app.kurdshare.nearby.NearbyHub
 import kotlinx.coroutines.flow.StateFlow
 
@@ -17,6 +19,8 @@ class DiscoveryViewModel(private val hub: NearbyHub) : ViewModel() {
     val state: StateFlow<WifiDirectState> = hub.wifi.state
     val linkState: StateFlow<LinkState> = hub.link.state
     val transferState: StateFlow<TransferState> = hub.transfers.state
+    val preparingApp: StateFlow<Boolean> = hub.transfers.preparingApp
+    val installState: StateFlow<InstallState> = hub.installs.state
 
     fun onScreenStarted() = hub.setDiscoveryVisible(true)
     fun onScreenStopped() = hub.setDiscoveryVisible(false)
@@ -30,10 +34,21 @@ class DiscoveryViewModel(private val hub: NearbyHub) : ViewModel() {
     fun dismissLinkError() = hub.link.dismiss()
 
     fun sendFile(uri: Uri) = hub.transfers.sendFile(uri)
+    fun sendApp(packageName: String) = hub.transfers.sendApp(packageName)
+
+    suspend fun inspectBundle(uri: String): BundleInfo = hub.installs.inspect(uri)
+    fun canInstallApps(): Boolean = hub.installs.canInstall()
+    fun unknownSourcesSettingsIntent() = hub.installs.unknownSourcesSettingsIntent()
+    fun installBundle(uri: String) = hub.installs.install(uri)
+    fun resetInstall() = hub.installs.reset()
+
     fun acceptIncoming() = hub.transfers.acceptIncoming()
     fun declineIncoming() = hub.transfers.declineIncoming()
     fun cancelTransfer() = hub.transfers.cancel()
-    fun acknowledgeTransfer() = hub.transfers.acknowledge()
+    fun acknowledgeTransfer() {
+        hub.transfers.acknowledge()
+        hub.installs.reset()
+    }
 
     class Factory(private val context: Context) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")

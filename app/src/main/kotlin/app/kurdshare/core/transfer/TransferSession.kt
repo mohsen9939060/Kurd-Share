@@ -222,6 +222,7 @@ class TransferSession(
     private fun handleDone(hash: ByteArray) {
         var ok = false
         var savedName: String? = null
+        var savedUri: String? = null
         var offer: Offer? = null
         var wasReceiving = false
         synchronized(lock) {
@@ -237,6 +238,7 @@ class TransferSession(
                         hash.size == TransferWire.SHA256_BYTES && MessageDigest.isEqual(actual, hash)
                     if (ok) {
                         savedName = ctx.sink.commit()
+                        savedUri = ctx.sink.location()
                     } else {
                         ctx.sink.abort()
                     }
@@ -246,7 +248,7 @@ class TransferSession(
                 }
                 val done = ctx.offer
                 state = if (ok) {
-                    TransferState.Completed(Direction.RECEIVING, done.name, done.size, savedName)
+                    TransferState.Completed(Direction.RECEIVING, done.name, done.size, savedName, savedUri)
                 } else {
                     TransferState.Failed(TransferError.VERIFY_FAILED, Direction.RECEIVING, done.name)
                 }
